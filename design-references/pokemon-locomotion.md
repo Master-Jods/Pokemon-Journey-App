@@ -1,0 +1,5 @@
+# Pokémon trainer locomotion reference
+
+Reviewed sequential browser frames at 0:45–0:50 in the official [Pokémon Legends: Arceus gameplay preview](https://www.youtube.com/watch?v=ERAhGia6azE&t=45s). The trainer's gait has alternating arm swings near the torso, a leading leg that reaches forward, and an upper body that stays relatively upright during regular travel. The project keeps its own trainer rig and motion assets. The world controller uses visual facing toward travel, speed-dependent gait selection with hysteresis, and continuous stride phase across walk, run and sprint transitions. Run and sprint use distinct torso inclinations and share a source cycle. Aim retains camera-facing behavior.
+
+The Among-the-Shadows model pipeline uses exact form selection, Draco/GLTF decoding, authored clips and native mixer crossfades. Crown applies those techniques through its existing 3D-only loader. Escape translation now requires a mapped native run clip. The current live roster remains empty pending a usable, approved GLB. See the [model audit](../docs/DEC14-EXPLORATION.md).

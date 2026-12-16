@@ -1,0 +1,273 @@
+:root{color-scheme:dark;--night:#081624;--text:#f3f5ed;--muted:#aec4cb;--gold:#f0c778;--border:#54798470;--panel:#102737;--accent:#92d9c0;font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:radial-gradient(ellipse at 88% 8%,#1a3e45 0,transparent 46%),var(--night);min-height:100vh}
+body[data-station="pokemart"]{--panel:#302824;--accent:#f3cc85;--border:#be9c6260}
+body[data-station="intelligence"]{--panel:#102839;--accent:#85dbff}
+body[data-station="pokesocial"]{--panel:#231f3e;--accent:#d3b6ff;--border:#9c86cd60}
+body[data-station="missions"]{--panel:#312820;--accent:#f7d491;--border:#c69e6660}
+body[data-station="arena"]{--panel:#301d2a;--accent:#ffaeb6;--border:#ca818260}
+a{color:inherit}
+.topbar{display:flex;gap:24px;align-items:center;justify-content:space-between;padding:14px max(20px,calc((100vw - 1420px)/2));background:#0a1a29;border-bottom:1px solid var(--border)}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--gold);font-weight:750;letter-spacing:.055em;font-size:.88rem;white-space:nowrap}
+.brand small{display:block;color:#b1c9d2;font-size:.65rem;letter-spacing:.22em}
+.crest{font-size:1.55rem;display:grid;place-items:center;width:42px;height:42px;border:1px solid #8ca2a2;border-radius:12px;background:#193546}
+nav{display:flex;gap:4px;overflow:auto;white-space:nowrap}
+nav a{display:block;padding:8px 10px;text-decoration:none;color:var(--muted);font-size:.84rem;border-radius:6px}
+nav a:hover,nav a[aria-current]{background:#23404c;color:#fff}
+main{max-width:1460px;margin:auto;padding:22px max(20px,3vw) 56px}
+.hero{position:relative;overflow:hidden;isolation:isolate;min-height:260px;display:flex;align-items:end;padding:clamp(22px,5vw,64px);border:1px solid var(--border);border-radius:22px;background:linear-gradient(90deg,#07141fed 4%,#081b29ad 49%,#10233320 85%),url('/winter-village.webp') center 47%/cover,#204657}
+body[data-station="trainer"] .hero{min-height:380px}
+body[data-station="pokesocial"] .hero{background-color:#302543}
+body[data-station="pokemart"] .hero,body[data-station="missions"] .hero{box-shadow:inset 0 -7px #a35f3c}
+body[data-station="arena"] .hero{box-shadow:inset 0 -7px #a34656}
+.hero-copy{max-width:680px}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:Georgia,serif}
+h1{font-size:clamp(2.6rem,6.3vw,6.1rem);letter-spacing:-.055em;line-height:.98;color:#fff8e4;text-shadow:0 3px 24px #06131c}
+h2{font-size:clamp(1.35rem,2.5vw,1.9rem);line-height:1.15;margin-bottom:14px;color:#fff0d4}
+h3{font-size:1.06rem;line-height:1.25}
+p{margin:10px 0}
+.eyebrow{color:var(--gold);letter-spacing:.16em;text-transform:uppercase;font-weight:800;font-size:.72rem;margin:0 0 12px}
+.quickstats,.buttons,.toolbar,.tabs{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.quickstats{margin-top:16px}
+.quickstats span,.tag,.eyebrow-chip{border:1px solid var(--border);border-radius:999px;padding:3px 11px;background:#0c2331d4;color:var(--accent);font-size:.84rem}
+.snow{position:absolute;z-index:-1;inset:-30px 0 0;opacity:.65;background-image:radial-gradient(circle,#fff 1px,transparent 2px),radial-gradient(circle,#f4fdff 1px,transparent 1.8px);background-size:121px 119px,83px 73px;background-position:17px 8px,0 0;animation:snow 12s linear infinite;pointer-events:none}
+@keyframes snow{to{background-position:50px 127px,27px 146px}}
+.toolbar{margin:12px 0;justify-content:flex-end}
+.toolbar:empty{display:none}
+.tabs{margin:14px 0}
+.panel{padding:clamp(16px,2.5vw,28px);background:linear-gradient(155deg,#ffffff06,transparent),var(--panel);border:1px solid var(--border);border-radius:16px;margin:16px 0 0;min-width:0;box-shadow:0 12px 25px #0002}
+.narrow{max-width:490px;margin-inline:auto}
+.grid{display:grid;gap:14px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));margin-top:12px}
+.map-grid{grid-template-columns:minmax(0,2.4fr) minmax(230px,1fr);align-items:start}
+.social-grid{grid-template-columns:minmax(240px,1fr) minmax(0,1.6fr)}
+.card{padding:15px;background:#081c2991;border:1px solid var(--border);border-radius:12px;overflow-wrap:anywhere}
+.station-card{text-decoration:none;display:block}
+.station-card>span{color:var(--gold);font-size:1.45rem}
+.station-card:hover{border-color:var(--gold)}
+small,.muted,time{color:var(--muted)}
+.stack{display:grid;gap:12px}
+label{display:grid;gap:5px;font-weight:650}
+input,textarea,select{display:block;width:100%;min-width:0;background:#091925;border:1px solid #638397;color:var(--text);border-radius:7px;font:inherit;padding:8px 10px}
+input[type="checkbox"]{width:auto;accent-color:var(--accent)}
+.choices{display:grid;gap:6px}
+.choices label{display:flex;align-items:center;gap:8px}
+fieldset{border:1px solid var(--border);border-radius:8px}
+button,.button{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:38px;border:1px solid #e8cf8c;color:#13232b;background:#eed08e;border-radius:8px;padding:7px 13px;font:700 .86rem/1.25 system-ui,sans-serif;cursor:pointer;text-decoration:none}
+button:hover:not(:disabled),.button:hover{background:#ffe6ae}
+button:disabled{opacity:.45;cursor:not-allowed}
+button[hidden]{display:none}
+:focus-visible{outline:3px solid #9be5ff;outline-offset:3px}
+.secondary,.tabs button:not([aria-pressed="true"]),.toolbar button,.card .buttons button{background:#142f40;border-color:var(--border);color:var(--text)}
+.card .buttons{margin-top:9px}
+.tabs button:hover{background:#285062}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin:14px 0}
+.metrics>div{background:#132c3a;border:1px solid var(--border);padding:14px;border-radius:10px}
+.metrics strong{display:block;font:700 1.8rem/1.2 Georgia,serif;color:var(--gold)}
+.metrics span{color:var(--muted);font-size:.88rem}
+.activity{list-style:none;padding:0;margin:12px 0 0}
+.activity li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--border);padding:10px 0}
+.activity time,.post time{white-space:nowrap;font-size:.82rem}
+.sprite{display:block;image-rendering:pixelated;width:105px;height:105px;object-fit:contain}
+.encounter{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.encounter .sprite{width:150px;height:150px;background:#183f4d;border-radius:50%}
+.checkout{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:18px;border-top:1px solid var(--border);padding-top:15px}
+.product-icon{font-size:2.2rem;color:var(--gold);background:#694637;border-radius:10px;width:60px;text-align:center;margin-bottom:10px}
+.product .buttons{justify-content:space-between}
+.post{margin-top:12px}
+.post header{display:flex;justify-content:space-between;margin-bottom:12px;color:var(--accent)}
+.quest .tag{display:inline-block;margin-bottom:8px;text-transform:capitalize}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+td,th{padding:10px 8px;border-bottom:1px solid var(--border)}
+td:last-child,th:last-child{text-align:right}
+thead{color:var(--accent)}
+.standings tbody tr:first-child{color:var(--gold);background:#7a64331f}
+.standings td,.standings th{padding:clamp(7px,1.4vw,19px)}
+.compact{display:flex;align-items:center;gap:5px}
+.map-viewport{height:clamp(350px,55vw,570px);overflow:auto;border:1px solid var(--border);border-radius:12px;margin:12px 0;background:#1f4d60}
+.map{position:relative;isolation:isolate;background:linear-gradient(125deg,#40657930,#05334b91),url('/winter-village.webp') center/cover,#376b83}
+.map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.map line{stroke:#e2eff0a3;stroke-width:2;stroke-dasharray:3 5;vector-effect:non-scaling-stroke}
+.map line.highlighted{stroke:var(--gold);stroke-width:3}
+.map-node{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:grid;gap:0;background:#0b2332ed;color:var(--node);min-height:33px;border:1px solid var(--node);padding:3px 5px;text-align:center;box-shadow:0 0 var(--pop) #e9faff70}
+.map-node small{font-size:clamp(.57rem,1.3vw,.8rem);line-height:1.1;color:#fff}
+.map-node:hover:not(:disabled),.map-node[aria-pressed="true"]{background:#745728;color:white}
+canvas{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:12px}
+[data-hold]{touch-action:none;user-select:none}
+.loading{padding:30px 0;color:var(--accent)}
+#notice:not(:empty){position:fixed;right:18px;bottom:18px;padding:14px 20px;max-width:min(420px,calc(100% - 36px));background:#24493f;border:1px solid #99d9b9;border-radius:10px;z-index:4}
+#notice[data-error="true"]:not(:empty){background:#512a36;border-color:#f5a1aa}
+@media(max-width:800px){.topbar{align-items:start;flex-direction:column;gap:8px}.topbar nav{width:100%}.grid.two,.map-grid,.social-grid{grid-template-columns:1fr}body[data-station="trainer"] .hero{min-height:295px}.map-node{max-width:68px}.metrics{grid-template-columns:repeat(3,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
+.coverage{list-style:none;margin:8px 0 0;padding:0}
+.coverage li{display:grid;grid-template-columns:70px 1fr 62px;align-items:center;gap:7px;font-size:.78rem}
+.coverage meter{width:100%;accent-color:var(--gold)}
+.map-node.current>span{color:#fff5ca;animation:marker-pulse 1.6s ease-in-out infinite}
+@keyframes marker-pulse{50%{transform:translateY(-3px);text-shadow:0 0 12px #ffe099}}
+
+/* Christmas event palette */
+:root{--night:#092b26;--gold:#ffd36d;--text:#fff9e9;--muted:#c4e5da;--border:#8cb59483;--panel:#12463a;--accent:#a7f1c4}
+body{background:radial-gradient(ellipse at 88% 3%,#247252 0,transparent 48%),radial-gradient(ellipse at 0% 48%,#372531 0,transparent 60%),var(--night)}
+body[data-station="exploration"]{--panel:#124854;--accent:#a3efff;--border:#81d1db75;--night:#0b2d3a}
+body[data-station="pokemart"]{--panel:#633526;--accent:#ffe5a1;--border:#edbc657a;--night:#351e1b}
+body[data-station="intelligence"]{--panel:#164057;--accent:#a3ecff;--border:#83bfd47a;--night:#102e43}
+body[data-station="pokesocial"]{--panel:#48295f;--accent:#f3c8ff;--border:#c997ee75;--night:#2f2048}
+body[data-station="missions"]{--panel:#663822;--accent:#ffe1a0;--border:#f2be767b;--night:#3d261d}
+body[data-station="arena"]{--panel:#6a2037;--accent:#ffcdd1;--border:#f397a279;--night:#421829}
+.topbar{background:#0d3a30;border-bottom:3px solid #d19b49}
+.crest{background:#b22437;border-color:#ffe4a6;color:#fff1c2;box-shadow:0 0 16px #ffbd5677}
+.brand small{color:#ccf0d8}
+nav a:hover,nav a[aria-current]{background:#ae283a;color:#fff7ed}
+.hero{border:1px solid #ffd98b;background:none;box-shadow:0 12px 36px #08191455}
+body[data-station] .hero{background-color:#145445;box-shadow:0 12px 36px #08191455}
+.hero::before,.hero::after{content:"";position:absolute;inset:0;pointer-events:none}
+.hero::before{z-index:-2;background:linear-gradient(90deg,#103229ef 1%,#0c292caa 44%,#17352612 79%),url('/winter-village.webp') center 49%/cover;filter:saturate(1.55) brightness(1.16)}
+.hero::after{z-index:-1;background:
+ repeating-linear-gradient(135deg,#fff2cf 0 8px,#ae243d 8px 16px) top/100% 4px no-repeat,
+ radial-gradient(circle at 13px 17px,#ffcf63 0 2px,#ffae5b6f 3px 6px,transparent 9px) 0 0/97px 34px repeat-x,
+ radial-gradient(circle at 36px 23px,#ff8194 0 2px,#fa3f6d6b 3px 6px,transparent 9px) 0 0/97px 35px repeat-x,
+ radial-gradient(circle at 63px 16px,#8affc2 0 2px,#65e9ba64 3px 6px,transparent 9px) 0 0/97px 34px repeat-x}
+.snow{opacity:.82}
+.hero .eyebrow{color:#ffdf8b}
+.quickstats span,.tag{background:#0d543dcc;border-color:#efc97394;color:#fff3c5}
+.panel{background:linear-gradient(145deg,#fff3b615,transparent 75%),var(--panel);box-shadow:inset 0 2px #f4bf7355,0 12px 25px #0003}
+.card{background:#0b2b2ad4}
+.station-card{border-top:3px solid #d7ad58}
+.station-card:nth-child(3n+2){border-top-color:#fa8991}
+.station-card:nth-child(3n){border-top-color:#81e5ba}
+button,.button{background:#ffd878;border-color:#ffebac}
+.secondary,.tabs button:not([aria-pressed="true"]),.toolbar button,.card .buttons button{background:#13493a}
+.metrics>div{background:#14503e;border-top:2px solid #d6ab5b}
+.metrics>div:nth-child(even){background:#61313c}
+body[data-station="pokemart"] .product,body[data-station="missions"] .quest{background:#fff0ce;color:#492419;border-color:#fbc66b}
+.product small,.quest small{color:#5e3922}
+.product-icon{color:#fff7cf;background:#c63b48}
+.quest .tag{background:#216247;color:#fff5d9}
+body[data-station="pokesocial"] .post{background:#362047;border-left:3px solid #e5a6fa}
+body[data-station="arena"] .panel{box-shadow:inset 0 2px #fbc98799,0 12px 25px #0003}
+.map{background:linear-gradient(125deg,#49a29a0f,#084a644d),url('/winter-village.webp') center/cover,#5284a0}
+.map-node{background:#123e41ed}
+.map-node[aria-pressed="true"]{background:#aa283e}
+.standings tbody tr:first-child{background:#9c2e3e66;color:#ffe498}
+
+/* Each station has its own working surface. */
+.trainer-lobby{position:relative;isolation:isolate;min-height:clamp(410px,55vw,650px);overflow:hidden;border:2px solid #e8c983;border-radius:24px;background:linear-gradient(0deg,#081c388f 4%,transparent 40%,#071d36a0 100%),url('/winter-village.webp') center 47%/cover;box-shadow:0 14px 36px #0610179c}
+.lobby-player,.lobby-meters,.lobby-roster,.lobby-spotlight,.lobby-announcement,.lobby-dock{position:absolute}
+.lobby-player{left:24px;top:22px;display:flex;gap:12px;align-items:center;background:#14335ae8;border:1px solid #80d6ef;border-radius:13px;padding:8px 14px 8px 8px;min-width:210px;box-shadow:0 3px 14px #43d9fc31}
+.lobby-emblem{display:grid;place-items:center;width:48px;height:48px;border:2px solid #e9d38e;border-radius:9px;background:#285889;color:#c9fdff;font-size:1.7rem}
+.lobby-player small{display:block;color:#abe8ef}
+.lobby-meters{right:24px;top:24px;display:flex;flex-wrap:wrap;gap:5px}
+.lobby-meters span,.lobby-announcement{padding:5px 12px;background:#101f3bdc;border:1px solid #7db8d6;border-radius:9px;font-weight:800;color:#fff2b6}
+.lobby-roster{left:27px;top:118px;display:grid;gap:6px}
+.lobby-roster button{padding:0;background:#182e53e9;border-color:#8cdaff}
+.lobby-roster .sprite{width:56px;height:56px}
+.lobby-spotlight{left:50%;bottom:20%;transform:translateX(-50%);display:grid;justify-items:center;text-align:center}
+.lobby-spotlight .sprite{width:clamp(150px,26vw,330px);height:clamp(150px,26vw,330px);filter:drop-shadow(0 20px 16px #071424b0)}
+.lobby-spotlight span{padding:3px 13px;background:#19274cdb;border:1px solid #e4c071;border-radius:999px;font-weight:800}
+.lobby-announcement{right:22px;bottom:110px;max-width:240px;font-size:.82rem}
+.lobby-dock{bottom:0;left:0;right:0;justify-content:center;padding:12px;background:linear-gradient(0deg,#101c3a,#243f64db);border-top:1px solid #84b9cf}
+.lobby-dock button{min-width:80px;display:grid;gap:1px;color:#f1f6ff;background:#293d66;border-color:#638eaf;font-size:.74rem}
+.lobby-dock button span{font-size:1.12rem;color:#9eeafa}
+.lobby-dock button[aria-pressed=true]{background:#dd9a2a;color:#161b26;border-color:#ffe2a3}
+.lobby-dock button[aria-pressed=true] span{color:#281932}
+body[data-station=trainer] .tabs{scroll-margin-top:12px}
+body[data-station=pokemart] .hero,body[data-station=intelligence] .hero,body[data-station=pokesocial] .hero,body[data-station=missions] .hero{min-height:0;padding:16px 23px;border-radius:12px}
+body:is([data-station=pokemart],[data-station=intelligence],[data-station=pokesocial],[data-station=missions]) .hero h1{font-size:clamp(1.8rem,3.8vw,3.2rem)}
+body:is([data-station=pokemart],[data-station=intelligence],[data-station=pokesocial],[data-station=missions]) .hero-copy>p:not(.eyebrow){display:none}
+.shop-counter{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:14px}
+.shop-counter .panel{background:#352721;border:6px ridge #b48e57}
+.shop-counter .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shop-counter .product{background:#f7e4b6;border:2px solid #d6b270;box-shadow:inset 0 -4px #cba86a55}
+.shop-attendant{margin-top:16px;min-height:460px;border-radius:14px;border:2px solid #d2a06a;background:#64452e url('/shop-attendant.webp') center 38%/cover no-repeat}
+body[data-station=intelligence]{--panel:#111d2b;--accent:#83deff;--muted:#b3cddd}
+body[data-station=intelligence] .grid.two{grid-template-columns:minmax(0,1.55fr) minmax(315px,1fr)}
+body[data-station=intelligence] .panel{border:1px solid #517f9e;border-radius:7px;background:linear-gradient(150deg,#182d40,#0d1623)}
+body[data-station=intelligence] .card{padding:10px;background:#122738;border-color:#385b75}
+body[data-station=intelligence] .card meter{width:100%;accent-color:#52c7f1}
+body[data-station=intelligence] h2{font:800 1rem system-ui;text-transform:uppercase;letter-spacing:.08em;color:#b0ecff}
+body[data-station=pokesocial]{--muted:#584873;background:radial-gradient(at 80% 20%,#a69ada,#594a78 65%)}
+body[data-station=pokesocial] .social-grid{max-width:920px;margin:auto;grid-template-columns:minmax(260px,.83fr) minmax(300px,1fr);align-items:start}
+body[data-station=pokesocial] .social-grid .panel{background:#f4edff;color:#281639;border:1px solid #fffbff;border-radius:22px;padding:17px;box-shadow:0 18px 35px #30204460}
+body[data-station=pokesocial] .social-grid h2{color:#291640;font-family:system-ui}
+body[data-station=pokesocial] .post{background:#e4d6ff;color:#221331;border:1px solid #bda5ee;border-radius:12px}
+body[data-station=pokesocial] .post header{color:#523084}
+body[data-station=pokesocial] .post button{background:#633db0;color:white}
+body[data-station=missions] main>.panel{max-width:1000px;margin-inline:auto;border:7px ridge #a66a39;background:repeating-linear-gradient(0deg,#714525 0 38px,#6c4123 38px 40px);box-shadow:0 -4px #edf7f7,0 12px 35px #30160f80}
+.quest-list{display:grid;gap:8px}
+body[data-station=missions] .quest{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#4e2b17;color:#ffebc1;border-color:#b57a47}
+.quest h3{font-family:Georgia,serif;color:#fbe399}
+.quest p{margin:5px 0}
+.quest-action{display:grid;justify-items:end;gap:6px;flex-shrink:0}
+body[data-station=leaderboard] main{max-width:1260px}
+body[data-station=leaderboard] .hero{justify-content:center;text-align:center;min-height:260px;background-color:#15375b}
+body[data-station=leaderboard] .hero::before{background:linear-gradient(#0c274e44,#0a274fcc),url('/winter-village.webp') center 40%/cover}
+body[data-station=leaderboard] .standings{background:#112b4e;border:4px solid #b5c8cc;border-radius:5px}
+body[data-station=leaderboard] .standings h2{text-align:center;text-transform:uppercase;color:#ffe193}
+body[data-station=leaderboard] table{border:1px solid #8eadc3}
+body[data-station=leaderboard] thead{background:#09192d;color:#fff}
+body[data-station=leaderboard] td,body[data-station=leaderboard] th{border:1px solid #6d91aa99;text-align:center}
+body[data-station=leaderboard] tbody tr:nth-child(even){background:#205381}
+#course{touch-action:none;position:relative}
+body[data-station=exploration]:has(#course) .hero{display:none}
+body[data-station=exploration]:has(#course) main{max-width:1390px;padding-top:6px}
+@media(max-width:800px){
+ .shop-counter,body[data-station=intelligence] .grid.two,body[data-station=pokesocial] .social-grid{grid-template-columns:1fr}
+ .shop-counter .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .shop-attendant{min-height:280px;background-position:center 30%}
+ .lobby-meters{top:90px;left:15px;right:10px;font-size:.74rem}
+ .lobby-player{top:12px;left:13px}
+ .lobby-roster{top:140px;left:11px}
+ .lobby-roster .sprite{width:41px;height:41px}
+ .lobby-announcement{display:none}
+ .lobby-dock{justify-content:start}
+ .lobby-dock button{min-width:72px}
+}
+
+/* Exploration uses a continuous viewport and an in-game HUD. */
+body[data-station=exploration]:has(.region-game) .hero{display:none}
+body[data-station=exploration]:has(.region-game) main{max-width:none;padding:0 min(2vw,24px) 16px}
+body[data-station=exploration]:has(.region-game) .toolbar{margin:4px 0}
+body[data-station=exploration]:has(.region-game) .toolbar button{min-height:28px;padding:3px 9px}
+.region-game{position:relative;isolation:isolate;min-height:440px;height:calc(100dvh - 114px);overflow:hidden;background:#132f49;border:1px solid #70a2b0;border-radius:14px}
+.region-game #course{width:100%;height:100%;object-fit:fill;display:block;border:0;border-radius:0}
+.region-hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 2px #09162a}
+.region-hud button,.region-overlay,.region-overlay input,.region-overlay select{pointer-events:auto}
+.region-locator{position:absolute;left:16px;top:14px;display:flex;gap:11px;align-items:center}
+.region-mini{background:#10283dd9;border:1px solid #9cbac1;border-radius:50%;width:104px;height:104px;padding:6px;overflow:hidden}
+.region-mini svg{width:100%;height:100%;pointer-events:none}
+.region-mini:hover:not(:disabled){background:#24435d}
+.region-location,.region-account,.region-objectives,.region-bottom small,.region-bottom strong,.region-aim #region-target{background:#132641d9;border:1px solid #a7c1c37d;padding:5px 9px;border-radius:7px}
+.region-location h1{font:700 clamp(.93rem,2vw,1.2rem) system-ui;letter-spacing:0}
+.region-location span,.region-bottom small{font-size:.78rem;color:#daf3ff}
+.region-account{position:absolute;top:16px;right:15px;font-weight:800;font-size:.82rem}
+.region-objectives{position:absolute;top:132px;left:17px;max-width:min(330px,46vw);font-size:.81rem}
+.region-objectives:empty,.region-bottom small:empty,.region-bottom strong:empty,.region-error:empty{display:none}
+.region-objectives p{margin:3px 0}
+.region-objectives button{font-size:.74rem;min-height:27px;padding:3px 6px}
+.region-bottom{position:absolute;bottom:13px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:4px;text-align:center;width:min(760px,95%)}
+.region-belt{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;background:#0d2234cf;padding:5px;border-radius:9px}
+.region-belt button,.region-touch button{min-height:31px;background:#24617a;color:#fff7e4;border-color:#87b7c8;font-size:.72rem}
+.region-belt button:hover:not(:disabled),.region-touch button:hover:not(:disabled){background:#387f96}
+.region-aim{position:absolute;inset:0;display:grid;place-items:center}
+.region-aim[hidden],.region-overlay[hidden]{display:none}
+.region-reticle{width:23px;height:23px;border:2px solid #fff1c2;border-radius:50%;box-shadow:0 0 0 1px #142d47}
+.region-aim #region-target{position:absolute;top:calc(50% + 19px);font-size:.8rem}
+.region-overlay{position:absolute;inset:0;background:#071829b8;padding:16px;overflow:auto;display:grid;place-items:center}
+.region-overlay section{width:min(770px,100%);background:#142b3c;border:1px solid #88b8c6;border-radius:13px;padding:16px;text-shadow:none}
+.region-overlay header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.region-overlay h2{margin:0}
+.region-overlay label{margin-top:8px}
+.world-map-layout{display:grid;grid-template-columns:minmax(175px,1fr) 1.15fr;gap:12px;margin-top:13px}
+.world-map-layout svg{height:min(400px,56vh);width:100%;background:radial-gradient(#3e6675,#203a4d);border-radius:8px}
+.world-map-list{overflow:auto;max-height:min(400px,56vh)}
+.world-map-list article{padding:6px;border-bottom:1px solid #436775}
+.world-map-list p{font-size:.77rem;margin:3px 0}
+.world-map-list button{min-height:25px;padding:3px 7px;font-size:.75rem}
+.world-bag{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.region-touch{display:none;position:absolute;bottom:92px;right:7px;gap:3px;max-width:150px;flex-wrap:wrap;justify-content:end}
+.region-error{position:absolute;top:45%;left:50%;transform:translateX(-50%)}
+@media(pointer:coarse),(max-width:780px){.region-touch{display:flex}.region-locator{left:7px}.region-mini{width:70px;height:70px}.region-objectives{top:92px;left:7px}.region-account{right:6px;top:9px;font-size:.66rem}}
+#region-selected{align-self:center;padding:3px 8px;border-radius:5px;color:#ffedae;font-size:.78rem;font-weight:800}

@@ -19,6 +19,7 @@ import {
   FlatList,
   Image,
   ImageSourcePropType,
+  Linking,
   Modal,
   Pressable,
   SafeAreaView,
@@ -61,7 +62,26 @@ import {
 
 const pokeballImg = require('./imports/image-2.png') as ImageSourcePropType;
 const pokemonLogo = require('./imports/image-3.png') as ImageSourcePropType;
+const crownVillage = require('./imports/white-village.jpg') as ImageSourcePropType;
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+function CrownEventLink() {
+  if (Platform.OS !== 'web' && !process.env.EXPO_PUBLIC_CROWN_URL) return null;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      style={styles.crownLink}
+      onPress={() => {
+        const url = process.env.EXPO_PUBLIC_CROWN_URL ??
+          (Platform.OS === 'web' ? `${window.location.protocol}//${window.location.hostname}:4173/trainer` : null);
+        if (url) void Linking.openURL(url).catch(() => {});
+      }}
+    >
+      <Snowflake size={19} color="#FFE5AC" />
+      <Text style={styles.crownLinkText}>Christmas Crown · Event Trainer</Text>
+    </Pressable>
+  );
+}
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -570,17 +590,18 @@ function StartScreen({
 }) {
   return (
     <View style={styles.startScreen}>
-      <FloatingText style={[styles.floatIcon, styles.floatOne]} delay={0}>⚡</FloatingText>
-      <FloatingText style={[styles.floatIcon, styles.floatTwo]} delay={500} reverse>🔥</FloatingText>
-      <FloatingText style={[styles.floatIcon, styles.floatThree]} delay={1000}>💧</FloatingText>
-      <FloatingText style={[styles.floatIcon, styles.floatFour]} delay={1500} reverse>🌿</FloatingText>
+      <Image source={crownVillage} accessibilityIgnoresInvertColors style={styles.winterBackdrop} resizeMode="cover" />
+      <FloatingText style={[styles.floatIcon, styles.floatOne]} delay={0}>❄</FloatingText>
+      <FloatingText style={[styles.floatIcon, styles.floatTwo]} delay={500} reverse>❄</FloatingText>
+      <FloatingText style={[styles.floatIcon, styles.floatThree]} delay={1000}>✦</FloatingText>
+      <FloatingText style={[styles.floatIcon, styles.floatFour]} delay={1500} reverse>❄</FloatingText>
       <FloatingText style={[styles.floatIcon, styles.floatFive]} delay={800}>✨</FloatingText>
 
       <FadeInView style={styles.logoArea}>
         <Image source={pokemonLogo} style={styles.logo} resizeMode="contain" />
         <SpinImage source={pokeballImg} style={styles.bigBall} />
         <Text style={styles.brandTitle}>PokéJourney</Text>
-        <Text style={styles.brandSubtitle}>Begin your Pokémon adventure!</Text>
+        <Text style={styles.brandSubtitle}>Pokémon Day IV · The Christmas Crown</Text>
       </FadeInView>
 
       <FadeInView delay={180} style={styles.startCard}>
@@ -602,6 +623,7 @@ function StartScreen({
           <Text style={styles.startButtonText}>{isStarting ? 'Starting Journey...' : 'Start Journey →'}</Text>
         </Pressable>
         <Text style={styles.hintText}>Returning trainer? Enter your name to continue your journey.</Text>
+        <CrownEventLink />
       </FadeInView>
 
       {isStarting && (
@@ -687,18 +709,26 @@ function DashboardScreen({
       <FadeInView>
       <Card style={styles.trainerCard}>
         <View style={styles.trainerHeader}>
-          <View>
+          <Image source={crownVillage} style={styles.trainerLobbyBackdrop} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <View style={styles.trainerLobbyProfile}>
             <Text style={styles.trainerLabel}>Trainer</Text>
             <Text style={styles.trainerName}>{playerName}</Text>
           </View>
-          <SpinImage source={pokeballImg} style={styles.headerBall} />
+          <View style={styles.trainerLobbyWallet}><CoinDisplay coins={coins} /></View>
+          {starter ? <View style={styles.trainerLobbyPartner}><FloatingSprite pokemon={starter} size={132} /></View> : null}
+          <View style={styles.trainerLobbyDock}>
+            {navItems.slice(1).map(({page,Icon,label}) => (
+              <Pressable key={page} accessibilityRole="button" style={styles.trainerLobbyShortcut} onPress={() => onNavigate(page)}>
+                <Icon size={19} color="#FFE7A9" /><Text style={styles.trainerLobbyShortcutText}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
         <View style={styles.statsRow}>
           <Stat label="Pokémon" value={ownedPokemon.length} />
           <Divider />
           <Stat label="Total Lvls" value={totalLevels} />
-          <View style={styles.statSpacer} />
-          <CoinDisplay coins={coins} />
+
         </View>
       </Card>
       </FadeInView>
@@ -731,6 +761,7 @@ function DashboardScreen({
       )}
 
       <FadeInView delay={220}>
+        <CrownEventLink />
         <Text style={styles.sectionLabel}>Features</Text>
         <View style={styles.featureGrid}>
           {featureItems.map(item => (
@@ -2585,14 +2616,14 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#D9F1FC',
   },
   phone: {
     flex: 1,
     alignSelf: 'center',
     width: '100%',
-    maxWidth: 430,
-    backgroundColor: '#F8FAFC',
+    maxWidth: 560,
+    backgroundColor: '#F0F7F7',
   },
   startScreen: {
     flex: 1,
@@ -2600,8 +2631,21 @@ const styles = StyleSheet.create({
     gap: 28,
     padding: 24,
     overflow: 'hidden',
-    backgroundColor: '#CC0000',
+    backgroundColor: '#E8F7FD',
   },
+  winterBackdrop: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', opacity: 0.61 },
+  crownLink: {
+    minHeight: 44,
+    marginVertical: 10,
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: '#086245',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  crownLinkText: { color: '#FFE5AC', fontWeight: '800', fontSize: 14 },
   floatIcon: {
     position: 'absolute',
   },
@@ -2627,16 +2671,16 @@ const styles = StyleSheet.create({
     height: 98,
   },
   brandTitle: {
-    color: '#FFFFFF',
+    color: '#18394D',
     fontSize: 32,
     fontWeight: '900',
     letterSpacing: 1,
-    textShadowColor: 'rgba(0,0,0,0.24)',
+    textShadowColor: 'rgba(255,255,255,0.95)',
     textShadowOffset: { width: 0, height: 3 },
     textShadowRadius: 8,
   },
   brandSubtitle: {
-    color: 'rgba(255,255,255,0.85)',
+    color: '#264E62',
     fontSize: 14,
     fontWeight: '700',
   },
@@ -2741,20 +2785,25 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   trainerHeader: {
-    minHeight: 88,
-    padding: 16,
-    backgroundColor: '#CC0000',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    minHeight: 310,
+    backgroundColor: '#D9F1FC',
+    position: 'relative',
+    overflow: 'hidden',
   },
+  trainerLobbyBackdrop: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', opacity: 0.76 },
+  trainerLobbyProfile: { position: 'absolute', top: 14, left: 14, backgroundColor: '#FFFDF7', borderRadius: 10, padding: 9, zIndex: 1 },
+  trainerLobbyWallet: { position: 'absolute', top: 14, right: 14, zIndex: 1 },
+  trainerLobbyPartner: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 66 },
+  trainerLobbyDock: { marginTop: 'auto', padding: 8, flexDirection: 'row', justifyContent: 'space-around', backgroundColor: '#247D68' },
+  trainerLobbyShortcut: { alignItems: 'center', gap: 4, padding: 6 },
+  trainerLobbyShortcutText: { color: '#FFF1CB', fontSize: 12, fontWeight: '700' },
   trainerLabel: {
-    color: 'rgba(255,255,255,0.78)',
+    color: '#486677',
     fontSize: 12,
     fontWeight: '800',
   },
   trainerName: {
-    color: '#FFFFFF',
+    color: '#18394D',
     fontSize: 23,
     fontWeight: '900',
   },

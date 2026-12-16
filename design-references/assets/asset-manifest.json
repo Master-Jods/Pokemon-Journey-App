@@ -1,0 +1,68 @@
+[
+  {
+    "file": "crown/public/models/winter-adventurer.glb",
+    "source": "https://github.com/GY19A/jev-stage/blob/14168affb0c187441c0fe5fe3e67fbaaa4b6d2cb/static/vrm/anime_girl.vrm",
+    "license": "CC0-1.0",
+    "changes": "Embedded textures downsized and GLB repacked. Original scarf added at runtime."
+  },
+  {
+    "file": "crown/public/models/scots-pine.glb",
+    "source": "https://tevy.dev/models/snowy-pine/v1/lod2.glb",
+    "license": "CC0-1.0",
+    "changes": "Publisher GLB with runtime scale and placement."
+  },
+  {
+    "file": "crown/public/models/scots-pine-near.glb",
+    "source": "https://tevy.dev/models/snowy-pine/v1/lod1.glb",
+    "license": "CC0-1.0",
+    "changes": "Publisher GLB with runtime scale and placement."
+  },
+  {
+    "file": "crown/public/models/snow-spruce.glb",
+    "source": "https://tevy.dev/models/snowy-spruce/v1/lod2.glb",
+    "license": "CC0-1.0",
+    "changes": "Publisher GLB with runtime scale and placement."
+  },
+  {
+    "file": "crown/public/models/snow-spruce-near.glb",
+    "source": "https://tevy.dev/models/snowy-spruce/v1/lod1.glb",
+    "license": "CC0-1.0",
+    "changes": "Publisher GLB with runtime scale and placement."
+  },
+  {
+    "file": "crown/public/models/snow-boulder.glb",
+    "source": "https://tevy.dev/models/snowy-boulder/v1/lod1.glb",
+    "license": "CC0-1.0",
+    "changes": "Publisher GLB with runtime scale and placement."
+  },
+  {
+    "file": "crown/public/models/red-cottage.glb",
+    "source": "https://tevy.dev/models/red-cottage/v1/lod1.glb",
+    "license": "CC0-1.0",
+    "changes": "Publisher GLB with runtime scale and placement."
+  },
+  {
+    "file": "crown/public/models/christmas-market-chalet.glb",
+    "source": "https://tevy.dev/models/christmas-market-chalet/v1/lod1.glb",
+    "license": "CC0-1.0",
+    "changes": "Publisher GLB with runtime scale and placement."
+  },
+  {
+    "file": "crown/public/snow-diff.webp",
+    "source": "https://polyhaven.com/a/snow_02",
+    "license": "CC0-1.0",
+    "changes": "Resized to 768 pixels and encoded as WebP."
+  },
+  {
+    "file": "crown/public/snow-nor-gl.webp",
+    "source": "https://polyhaven.com/a/snow_02",
+    "license": "CC0-1.0",
+    "changes": "Resized to 768 pixels and encoded as WebP."
+  },
+  {
+    "file": "crown/public/snow-rough.webp",
+    "source": "https://polyhaven.com/a/snow_02",
+    "license": "CC0-1.0",
+    "changes": "Resized to 768 pixels and encoded as WebP."
+  }
+]

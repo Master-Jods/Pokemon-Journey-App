@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crown Rig Preview</title>
+<style>
+  body{margin:0;background:#10283c;color:#f5ebd4;font:16px system-ui}
+  header{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;padding:1rem}
+  canvas{display:block;width:100%;height:76vh;touch-action:none}
+  output{display:block;padding:1rem;font:14px monospace;white-space:pre-wrap}
+</style>
+<header>
+  <label>Motion <select id="motion"></select></label>
+  <label>Speed <input type="range" id="speed" min=".25" max="2" step=".05" value="1"></label>
+  <button id="pause">Pause</button>
+</header>
+<canvas aria-label="Interactive trainer skeleton preview"></canvas>
+<output id="diagnostics">Loading trainer…</output>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
+<script type="module" src="/pokemon-preview.js"></script>
+</html>

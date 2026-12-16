@@ -1,0 +1,14 @@
+# Centralized gameplay status
+
+New groups start with 5,000 PokéCoins, 15 Poké Balls, 5 Great Balls, 2 Ultra Balls and 10 Rare Candies. Previous snapshots retain their wallets, items and collection. Travel uses free character movement with server-replayed checkpoints. Group sessions share mission records, market stock, capture outcomes and the leaderboard.
+
+The encounter scheduler uses habitat entries from the verified 3D registry. Eligibility uses Pokémon Showdown evolution data, species classification, permanent-form checks, base-stat totals and an explicit pseudo-legendary list. The server publishes public species and coordinates, reserves discoveries, validates throws, closes sightings after capture or three misses, and awards 20 points for a group's first capture of a species. Each pseudo-legendary species can generate one sighting per event, with a ceiling of 25 unique species. The current classification lists ten pseudo-legendary species. Without an eligible GLB, that form contributes no live sightings.
+
+The five-gift mission, workshop compass, delivery, four-region expedition, capture, type and sighting survey objectives are server driven. Mission rewards and PokéSocial announcements are applied in the completion transaction. The market uses one stock for loose and packed Rare Candies and two-minute demand forecasts. The Trainer App levels owned Pokémon through Rare Candies and recalculates their stats. The lineup validator uses Gen 9 National Dex with maximum level 50 and all items banned. The Arena accepts three owned Pokémon. Referees schedule pairs and record results with a unique match reference. The external Showdown host has no automated result integration here.
+
+## Verification and open work
+
+- Unit and integration tests cover shared Candy stock, duplicate checkout keys, restored snapshots, five-gift rewards, sighting reservations, three failed throws, leveling, real Showdown team validation, and referee settlement.
+- Live local HTTP checks use five concurrent station sessions. SSE updates reach Exploration after mission acceptance, and location-validated gift collection updates rewards, the Trainer App, and PokéSocial. Chrome checks also cover the desktop Exploration and mobile Trainer layouts and station synchronization.
+- The roster contains zero verified eligible GLBs, so an actual Dragonite reveal, live capture, and three-catch browser walkthrough are blocked. Battle export and referee rewards were tested with controlled unit fixtures.
+- Supabase remains optional. The verification uses the local authoritative server and does not verify a remote database. Account and device session lifecycle, durable structured analytics, public population heatmaps, model-driven matchup forecasts, historical move extraction, and configurable multi-objective mission authoring remain open.

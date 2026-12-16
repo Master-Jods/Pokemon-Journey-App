@@ -1,0 +1,71 @@
+{
+  "sourceRevision": "281663d9285a4224c2db2d6d46921a27f2b3c854",
+  "animated": 0,
+  "limited": 0,
+  "entries": [
+    {
+      "id": 25,
+      "speciesId": 25,
+      "form": "pikachu",
+      "name": "Pikachu",
+      "status": "unavailable",
+      "reason": "No 3D model registered for this exact form"
+    },
+    {
+      "id": 131,
+      "speciesId": 131,
+      "form": "lapras",
+      "name": "Lapras",
+      "status": "unavailable",
+      "reason": "No 3D model registered for this exact form"
+    },
+    {
+      "id": 220,
+      "speciesId": 220,
+      "form": "swinub",
+      "name": "Swinub",
+      "status": "unavailable",
+      "reason": "No 3D model registered for this exact form"
+    },
+    {
+      "id": 225,
+      "speciesId": 225,
+      "form": "delibird",
+      "name": "Delibird",
+      "status": "unavailable",
+      "reason": "No 3D model registered for this exact form"
+    },
+    {
+      "id": 234,
+      "speciesId": 234,
+      "form": "stantler",
+      "name": "Stantler",
+      "status": "unavailable",
+      "reason": "No 3D model registered for this exact form"
+    },
+    {
+      "id": 361,
+      "speciesId": 361,
+      "form": "snorunt",
+      "name": "Snorunt",
+      "status": "unavailable",
+      "reason": "No 3D model registered for this exact form"
+    },
+    {
+      "id": 459,
+      "speciesId": 459,
+      "form": "snover",
+      "name": "Snover",
+      "status": "unavailable",
+      "reason": "No 3D model registered for this exact form"
+    },
+    {
+      "id": 10103,
+      "speciesId": 37,
+      "form": "vulpix-alola",
+      "name": "Alolan Vulpix",
+      "status": "unavailable",
+      "reason": "No 3D model registered for this exact form"
+    }
+  ]
+}
