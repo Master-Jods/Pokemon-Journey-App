@@ -7,7 +7,7 @@ import { liquidSurface, snowfall, waterfall, windMaterial } from './winter-water
 import { placeModel, regionModels, trainerRig } from './region-models.js'
 
 import { createPokemonCharacter, setPokemonTextureLoader } from './pokemon-pipeline/pokemonCharacter.js'
-import { canTarget, distance, encodeInput, fixedStep, gifts, iceHeight, lakeCenter, lakeEdge, lakeLead, lakeShore, moveExplorer, regionAt, regionById, replayMovement, rescue, scenery, signs, solidScenery, stream, supply, terrainHeight, treePlantings } from './region.js'
+import { canTarget, distance, encodeInput, fixedStep, gifts, iceHeight, lakeCenter, lakeEdge, lakeLead, lakeShore, moveExplorer, regionAt, regionById, replayMovement, rescue, scenery, signs, solidScenery, stream, supply, terrainHeight, trailSegments, treePlantings } from './region.js'
 
 const bindings = { KeyW:1, ArrowUp:1, KeyS:2, ArrowDown:2, KeyA:4, ArrowLeft:4, KeyD:8, ArrowRight:8, ShiftLeft:16, ShiftRight:16, Space:32, AltLeft:128 }
 const touch = { forward:1, back:2, left:4, right:8, sprint:16, jump:32 }
@@ -81,14 +81,13 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
   function group(parent,x=0,y=0,z=0) { const g=new T.Group(); g.position.set(x,y,z); parent.add(g); return g }
 
   // Terrain color tracks slope, path wear and distance from planted edges.
-  const trailSegments=[[0,12,0,-81],[0,-13,-19,-13],[0,-48,16,-49],[0,0,-17,1]]
   function trailDistance(x,z) {
     return Math.min(...trailSegments.map(([ax,az,bx,bz])=>{
       const dx=bx-ax,dz=bz-az,k=T.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1)
       return Math.hypot(x-ax-k*dx,z-az-k*dz)
     }))
   }
-  const snowBase=new T.Color('#e9f6ff'), driftBlue=new T.Color('#adc9de'), worn=new T.Color('#bdcbd6')
+  const snowBase=new T.Color('#e9f6ff'), driftBlue=new T.Color('#adc9de'), worn=new T.Color('#b1a493')
   const textureLoader=new T.TextureLoader()
   const groundTextures=['diff','nor-gl','rough'].map(name=>{
     const texture=textureLoader.load('/snow-'+name+'.webp')
@@ -112,11 +111,11 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
       const edge=lakeEdge(x,z)
       positions.setY(i,terrainHeight(x,z)-(edge<0?.14:.014)+Math.max(0,Math.abs(x)-27)*(.33+.17*Math.sin(z*.23)))
       uv.setXY(i,x*.27,z*.27)
-      const packed=1-T.MathUtils.smoothstep(gap+.2*curl,.68,1.63)
+      const packed=1-T.MathUtils.smoothstep(gap+.25*curl,.85,2.14)
       const slope=Math.hypot(terrainHeight(x+.6,z)-terrainHeight(x-.6,z),terrainHeight(x,z+.6)-terrainHeight(x,z-.6))
       const rock=T.MathUtils.smoothstep(slope+.15*curl,.48,.88)
       const shade=snowBase.clone().lerp(driftBlue,(.15+.15*curl)*Math.min(1,gap*.32))
-        .lerp(worn,packed*.72).lerp(new T.Color('#748292'),rock*.88)
+        .lerp(worn,packed*.83).lerp(new T.Color('#748292'),rock*.88)
       colors.push(shade.r,shade.g,shade.b)
     }
     geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
@@ -251,11 +250,36 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
   placeModel(scene,assets,'reindeer',-5.2,-3.7,.9,.72)
   placeModel(scene,assets,'candy-cane-red',2.6,-1.4,.94)
   placeModel(scene,assets,'candy-cane-red',2.6,-2.5,.94)
+  const signResources=[]
   for(const sign of signs) {
     const y=terrainHeight(sign.x,sign.z)
-    box(scene,sign.x,y+.65,sign.z,.13,1.25,.13,'#795336')
-    box(scene,sign.x,y+1.12,sign.z,.7,.34,.13,'#a97d4d')
+    box(scene,sign.x,y+.71,sign.z,.13,1.42,.13,'#795336')
+    box(scene,sign.x,y+1.32,sign.z,1.32,.39,.14,'#68462b')
+    const canvas=document.createElement('canvas')
+    canvas.width=512;canvas.height=144
+    const context=canvas.getContext('2d')
+    context.fillStyle='#1a453d';context.fillRect(0,0,512,144)
+    context.strokeStyle='#ddba70';context.lineWidth=8;context.strokeRect(8,8,496,128)
+    context.fillStyle='#fff5d5';context.textAlign='center';context.textBaseline='middle'
+    context.font='bold 40px Georgia';context.fillText(regionById[sign.zone].name,256,73,462)
+    const texture=new T.CanvasTexture(canvas)
+    texture.colorSpace=T.SRGBColorSpace
+    const plate=new T.PlaneGeometry(1.28,.35)
+    const face=new T.MeshBasicMaterial({map:texture})
+    signResources.push(texture,plate,face)
+    for(const direction of [1,-1]){
+      const label=new T.Mesh(plate,face)
+      label.userData.authored=true
+      label.position.set(sign.x,y+1.32,sign.z+direction*.075)
+      if(direction===-1) label.rotation.y=Math.PI
+      scene.add(label)
+    }
   }
+  for(const [x,z,prop,height] of [
+    [3.2,-14.6,'bench',.72],[-3.7,-29.2,'bench',.72],[-3.3,-53,'rocks-medium',.85],
+    [-3.2,-74,'present-a-cube',.61],[3.1,-73.6,'present-b-round',.47],[3.6,-74.5,'candy-cane-red',1],
+    [-14.2,3.6,'reindeer',.93],[-16.8,-16.5,'present-a-cube',.62],[14,-46,'lantern',1.45],
+  ]) placeModel(scene,assets,prop,x,z,height,.29)
 
   // Batch stationary scenery by material to keep the camera responsive on station laptops.
   scene.updateMatrixWorld(true)
@@ -615,6 +639,7 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
     revealRing.material.dispose()
     shadowTexture.dispose()
     resizeObserver.disconnect()
+    for(const resource of signResources) resource.dispose()
     renderer.dispose()
     void audio?.close()
   }

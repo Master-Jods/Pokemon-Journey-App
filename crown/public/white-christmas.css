@@ -218,3 +218,13 @@ body[data-station=exploration]:has(.region-game) main#app {position:fixed;inset:
   .region-touch {left:8px;right:auto;bottom:80px;max-width:142px;justify-content:flex-start}
   .region-touch button {background:#102c43dc;color:#fff5df;border-color:#dec794a0}
 }
+
+.atlas-trail {
+  fill: none;
+  stroke: #fff4d5;
+  stroke-width: .72;
+  stroke-opacity: .88;
+  stroke-linecap: round;
+  filter: drop-shadow(0 .13px .27px #315060);
+  pointer-events: none;
+}

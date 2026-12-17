@@ -54,6 +54,48 @@ export function normalizedAsset(source,height) {
   return {wrapper,rig}
 }
 
+function padWinterSleeves(rig, humanoid) {
+  const shapes=new Map()
+  for(const side of ['left','right']) {
+    const shoulder=humanoid[side+'UpperArm'], elbow=humanoid[side+'LowerArm'], hand=humanoid[side+'Hand']
+    if(!shoulder||!elbow||!hand) continue
+    for(const [bone,child,amount] of [[shoulder,elbow,.3],[elbow,hand,.42]]) {
+      const start=bone.getWorldPosition(new T.Vector3())
+      const axis=child.getWorldPosition(new T.Vector3()).sub(start).normalize()
+      shapes.set(bone,{start,axis,amount})
+    }
+  }
+  const modified=[]
+  const point=new T.Vector3(), radial=new T.Vector3(), offset=new T.Vector3(), along=new T.Vector3()
+  rig.traverse(mesh=>{
+    if(!mesh.isSkinnedMesh) return
+    const {position,skinIndex,skinWeight}=mesh.geometry.attributes
+    const sleeves=mesh.skeleton.bones.map(bone=>shapes.get(bone))
+    if(!sleeves.some(Boolean)) return
+    const geometry=mesh.geometry.clone()
+    const output=geometry.attributes.position
+    const inverse=mesh.matrixWorld.clone().invert()
+    for(let i=0;i<position.count;i++){
+      point.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld)
+      offset.set(0,0,0)
+      for(let joint=0;joint<4;joint++){
+        const sleeve=sleeves[skinIndex.getComponent(i,joint)]
+        const weight=skinWeight.getComponent(i,joint)
+        if(!sleeve||!weight) continue
+        radial.copy(point).sub(sleeve.start)
+        radial.sub(along.copy(sleeve.axis).multiplyScalar(radial.dot(sleeve.axis)))
+        offset.addScaledVector(radial,weight*sleeve.amount)
+      }
+      point.add(offset).applyMatrix4(inverse)
+      output.setXYZ(i,point.x,point.y,point.z)
+    }
+    geometry.computeVertexNormals()
+    mesh.geometry=geometry
+    modified.push(geometry)
+  })
+  return modified
+}
+
 export function trainerRig(assets) {
   const source=assets['winter-ranger']
   const {wrapper,rig}=normalizedAsset(assets['winter-field-trainer'],1.86)
@@ -64,6 +106,7 @@ export function trainerRig(assets) {
   ]))
   sourceRig.updateMatrixWorld(true)
   rig.updateMatrixWorld(true)
+  const sleeves=padWinterSleeves(rig,humanoid)
   const orientation=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI)
   const remap=new Map()
   const sourceBones=new Map()
@@ -83,7 +126,7 @@ export function trainerRig(assets) {
     const inverseAxis=axis.clone().invert()
     const rest=destination.quaternion.clone()
     if(target.endsWith('UpperArm')) {
-      rest.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),target.startsWith('left')?1.26:-1.26))
+      rest.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),target.startsWith('left')?1.16:-1.16))
     }
     remap.set(boneKey(original),{destination,axis,inverseAxis,inverseRest,rest,target})
   }
@@ -148,7 +191,7 @@ export function trainerRig(assets) {
       for(let i=0;i<values.length;i+=4) {
         const delta=joint.inverseRest.clone().multiply(new T.Quaternion().fromArray(track.values,i))
         if(relaxedArm||relaxedElbow) delta.slerp(new T.Quaternion(),relaxedArm?.86:.8)
-        if (['walk','backward','run','sprint'].includes(state) && joint.target.endsWith('UpperArm')) delta.slerp(new T.Quaternion(),.38)
+        if (['walk','backward','run','sprint'].includes(state) && joint.target.endsWith('UpperArm')) delta.slerp(new T.Quaternion(),.13)
         rest.clone().multiply(joint.axis).multiply(delta).multiply(joint.inverseAxis).normalize().toArray(values,i)
       }
       return [new T.QuaternionKeyframeTrack(joint.destination.name+'.quaternion',track.times,values)]
@@ -267,6 +310,7 @@ export function trainerRig(assets) {
     },
     dispose(){
       mixer.stopAllAction();mixer.uncacheRoot(rig)
+      for(const geometry of sleeves) geometry.dispose()
       collar.geometry.dispose();scarfTail.geometry.dispose();scarfMaterial.dispose()
       cap.geometry.dispose();bill.geometry.dispose();capMaterial.dispose()
     },

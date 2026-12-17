@@ -5,6 +5,9 @@ export const zoneCenters = {
   village: [0, 0], woods: [0, -13], lake: [0, -32], glacier: [0, -51],
   workshop: [-17, -13], sanctuary: [0, -72], cavern: [16, -49], meadow: [-15, 1],
 }
+export const trailSegments=[
+  [0,10,0,-80], [0,-13,-18.5,-13], [0,-48,17,-49], [0,0,-17,1],
+]
 export const regions = places.map(place => {
   const [x,z] = zoneCenters[place.id]
   return { ...place, mapX: place.x, mapY: place.y, x, z, radius: 8.8 }

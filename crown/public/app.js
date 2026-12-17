@@ -1,6 +1,6 @@
 import { ARENA_TEAM_SIZE } from './event-rules.js'
 import { places, placeById, routes, findRoute } from './world.js'
-import { distance, regions, regionAt, regionById } from './region.js'
+import { distance, regions, regionAt, regionById, trailSegments } from './region.js'
 
 const stations = {
   trainer: ['Trainer App', 'Group headquarters', '❄'],
@@ -295,8 +295,12 @@ function mapMarkers(full=false) {
   const routeArt=path.length>1?`<path class="charted-trail" d="${path.map((p,i)=>i?`Q${path[i-1].x} ${p.z} ${p.x} ${p.z}`:`M${p.x} ${p.z}`).join(' ')}"/>`:''
   const terrain='<image href="/illustrated-region.webp" x="0" y="0" width="100" height="66.667" preserveAspectRatio="none"/>'
   const landmarks=regions.map(zone=>full?`<g class="atlas-pin" tabindex="0" role="button" aria-label="Track ${esc(zone.name)}" data-action="world-track" data-id="${zone.id}" transform="translate(${atlasPosition(zone.x,zone.z).x} ${atlasPosition(zone.x,zone.z).y})"><title>${esc(zone.name)} · </title><circle r="2.3" fill="${active.has(zone.id)?'#ffd578':discovered.has(zone.id)?'#26765f':'#758696'}"/><text y="4.5">${esc(zone.name)}</text></g>`:`<circle cx="${atlasPosition(zone.x,zone.z).x}" cy="${atlasPosition(zone.x,zone.z).y}" r=".7" fill="${active.has(zone.id)?'#ffae52':zone.color}"/>`).join('')
+  const mappedTrails=full ? trailSegments.map(([x,z,x2,z2])=>{
+    const start=atlasPosition(x,z), end=atlasPosition(x2,z2)
+    return `<path class="atlas-trail" d="M${start.x} ${start.y} L${end.x} ${end.y}"/>`
+  }).join('') : ''
   const waypoint=manualWaypoint ? atlasPosition(manualWaypoint.x,manualWaypoint.z) : null
-  return terrain+routeArt+landmarks+(waypoint ? `<circle cx="${waypoint.x}" cy="${waypoint.y}" r="1.4" fill="#c83f54" aria-label="Entered waypoint"/>` : '')
+  return terrain+mappedTrails+routeArt+landmarks+(waypoint ? `<circle cx="${waypoint.x}" cy="${waypoint.y}" r="1.4" fill="#c83f54" aria-label="Entered waypoint"/>` : '')
 
 }
 function applyMapPosition() {
