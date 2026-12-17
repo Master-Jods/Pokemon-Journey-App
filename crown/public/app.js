@@ -252,7 +252,7 @@ function exploration() {
       <div class="region-bottom"><strong id="region-prompt"></strong>
         <div class="region-belt" aria-label="Poké Ball belt">${Object.entries(ballLabels).map(([id,label])=>`<button type="button" class="ball-slot" data-action="world-ball" data-id="${id}" aria-label="${label}"><i class="hud-ball ${id}" aria-hidden="true"></i><span data-ball-count="${id}"></span></button>`).join('')}</div>
       </div>
-      <div class="region-shortcuts">${button('Map · M','world-map')}${button('Bag · Tab','world-inventory')}${button('Aim · RMB','world-aim')}${button('Throw · LMB','world-throw')}${button('Interact · E','world-interact')}${button('Settings','world-pause')}</div>
+      <div class="region-shortcuts">${button('Map · M','world-map')}${button('Bag · Tab','world-inventory')}${button('Aim · F','world-aim')}${button('Throw · R','world-throw')}${button('Interact · E','world-interact')}${button('Settings','world-pause')}</div>
       <div class="region-touch">${['left','forward','back','right','sprint','jump'].map(key=>`<button type="button" data-hold="${key}">${key}</button>`).join('')}</div>
       <div id="region-overlay" class="region-overlay" hidden></div>
       ${courseError ? `<div class="region-error">${button('Retry 3D world','retry-scene')}</div>` : ''}
@@ -399,7 +399,7 @@ function showWorldOverlay(name) {
   } else if(name==='inventory') {
     element.innerHTML=`<section><header><h2>Quick inventory</h2>${close}</header><div class="world-bag">${Object.entries(ballLabels).map(([id,label])=>button(`${label} × ${group().inventory[id]}`,'world-ball',id,group().inventory[id]?'':'disabled')).join('')}</div></section>`
   } else {
-    element.innerHTML=`<section><header><h2>Exploration settings</h2>${close}</header><p>WASD or arrows to move, Shift to sprint, Space to jump. Drag or click the scene to rotate the camera. Right-click to aim and left-click to throw. E interacts, Tab opens the bag, and M opens the map.</p>
+    element.innerHTML=`<section><header><h2>Exploration settings</h2>${close}</header><p>WASD or arrows to move, Shift to sprint, Space to jump. Press F to aim and use the arrow keys to move the reticle. Press R to throw and 1–3 to select a ball. Drag or click the scene to rotate the camera outside aim mode. E interacts, Tab opens the bag, and M opens the map.</p>
       <label>Graphics<select id="world-quality">${['low','medium','high'].map(value=>`<option ${worldQuality===value?'selected':''}>${value}</option>`).join('')}</select></label>
       <label>Mouse sensitivity<input type="range" id="world-sensitivity" min=".35" max="2.5" step=".05" value="${worldSensitivity}"></label>${Object.entries(worldAudio).map(([name,value])=>`<label>${name[0].toUpperCase()+name.slice(1)} volume<input type="range" data-world-audio="${name}" min="0" max="1" step=".05" value="${value}"></label>`).join('')}${button(station === 'admin' ? 'Sign out' : 'Change group','logout')}</section>`
   }

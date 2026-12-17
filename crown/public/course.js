@@ -10,6 +10,8 @@ import { createPokemonCharacter, setPokemonTextureLoader } from './pokemon-pipel
 import { canTarget, distance, encodeInput, fixedStep, gifts, iceHeight, lakeCenter, lakeEdge, lakeLead, lakeShore, moveExplorer, regionAt, regionById, replayMovement, rescue, scenery, signs, solidScenery, stream, supply, terrainHeight, trailSegments, treePlantings } from './region.js'
 
 const bindings = { KeyW:1, ArrowUp:1, KeyS:2, ArrowDown:2, KeyA:4, ArrowLeft:4, KeyD:8, ArrowRight:8, ShiftLeft:16, ShiftRight:16, Space:32, AltLeft:128 }
+const ballKeys = { Digit1:'pokeball', Digit2:'greatball', Digit3:'ultraball' }
+const aimArrows = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
 const touch = { forward:1, back:2, left:4, right:8, sprint:16, jump:32 }
 const damp = (a,b,k,dt) => T.MathUtils.lerp(a,b,1-Math.exp(-k*dt))
 
@@ -544,7 +546,8 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
   }
   function throwBall() {
     if(!explorationOpen(world.competition)) return
-    if (effect || localAction || overlay || !aiming) return
+    if (effect || localAction || overlay) return
+    if (!aiming) {onNotice('Press F to aim before throwing.');return}
     const pokemon=currentTarget()
     if(!pokemon) {onNotice('Aim the reticle at a nearby wild Pokémon.');return}
     if(!world.group.inventory[selected]) {onNotice(`No ${ballNames[selected]} left. Open quick inventory.`);return}
@@ -559,11 +562,24 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
     if(nearby.zone) {onNotice(`${regionById[nearby.zone].name} · ${world.weather[nearby.zone]}`);return}
     localAction={kind:'interact',id:nearby.id,since:clock,sent:false}
   }
-  function setAim() { if(explorationOpen(world.competition) && !overlay && !effect && !localAction) { aiming=!aiming; if(aiming) pitch=.12 } }
+  function setAim() {
+    if (!explorationOpen(world.competition) || overlay || effect || localAction) return
+    aiming=!aiming
+    if(aiming) {
+      pitch=.12
+      dragPoint=null
+      if(document.pointerLockElement===canvas) document.exitPointerLock()
+    }
+  }
   function keydown(event) {
     if (/INPUT|TEXTAREA|SELECT/.test(event.target?.tagName) || event.altKey && event.code!=='AltLeft') return
     if(event.target?.matches('button') && event.code==='Space') return
     if(event.repeat && !bindings[event.code]) return
+    if(ballKeys[event.code] && !overlay && !effect) {
+      event.preventDefault()
+      selected=ballKeys[event.code]
+      return
+    }
     const shortcuts={KeyE:interact,KeyM:()=>changeOverlay('map'),KeyI:()=>changeOverlay('inventory'),Tab:()=>changeOverlay('inventory'),
       Escape:()=>changeOverlay('pause'),KeyF:setAim,KeyR:throwBall}
     if (shortcuts[event.code]) {event.preventDefault();shortcuts[event.code]();return}
@@ -573,16 +589,14 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
   function onBlur() {keys.clear();buttons.clear();dragPoint=null}
   function pointerdown(event) {
     enableAudio()
-    if(event.button===2) {event.preventDefault();setAim();return}
-    if(event.button!==0) return
-    if(aiming) {throwBall();return}
+    if(event.button!==0 || (aiming && event.pointerType!=='touch')) return
     if(pointerCaptured || overlay) return
     dragPoint=[event.clientX,event.clientY]
     dragged=false
     canvas.setPointerCapture(event.pointerId)
   }
   function pointermove(event) {
-    if(overlay || effect || localAction) return
+    if(overlay || effect || localAction || (aiming && event.pointerType!=='touch')) return
     if(pointerCaptured) {
       turnUnits-=event.movementX*.56*sensitivity
       pitch=T.MathUtils.clamp(pitch+event.movementY*.004*sensitivity,-.32,.65)
@@ -788,13 +802,19 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
     if(competitionRunning && !overlay && trace.length<920) accumulator+=dt
     let mask=0
     if(!overlay && !effect && !localAction) {
-      for(const key of keys) mask|=bindings[key]??0
+      for(const key of keys) if(!aiming || !aimArrows.includes(key)) mask|=bindings[key]??0
       for(const key of buttons) mask|=touch[key]??0
     }
     if(aiming) mask|=64
     while(accumulator>=fixedStep && trace.length<960) {
       accumulator-=fixedStep
-      const turn=effect||localAction ? 0 : Math.round(T.MathUtils.clamp(turnUnits+(keys.has('KeyQ')?15:0)-(keys.has('KeyZ')?15:0),-32,32))
+      const left=keys.has('KeyQ')||(aiming&&keys.has('ArrowLeft'))
+      const right=keys.has('KeyZ')||(aiming&&keys.has('ArrowRight'))
+      if(aiming && !effect && !localAction) {
+        const tilt=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'))
+        pitch=T.MathUtils.clamp(pitch+tilt*fixedStep*.9,-.32,.65)
+      }
+      const turn=effect||localAction ? 0 : Math.round(T.MathUtils.clamp(turnUnits+(Number(left)-Number(right))*(aiming?10:15),-32,32))
       turnUnits-=Math.sign(turnUnits)*Math.min(Math.abs(turnUnits),Math.abs(turn))
       trace+=encodeInput(mask,turn)
       moveExplorer(player,mask,turn*.004)
