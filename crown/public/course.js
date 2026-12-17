@@ -487,7 +487,7 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
   let trace='', packet=null, sending=false, pendingInteraction=null
   let effect=null, localAction=null, landing=0, landingArmed=false, selected='pokeball', aiming=false, overlay=null, audio
   let frame, previous, accumulator=0, clock=0, done=false, cameraReady=false, lastSync=0, lastHud=-1, lastSendAttempt=0
-  let gait='idle'
+  let gait='idle', runCameraOffset=0
   let dragPoint=null, dragged=false, pointerCaptured=false, turnUnits=0, pitch=.24, zoom=4.6, sensitivity=1, viewYaw=player.yaw
   const keys=new Set(), buttons=new Set(), target=new T.Vector3(), eye=new T.Vector3(), probe=new T.Vector3()
   const ballStart=new T.Vector3(), ballEnd=new T.Vector3(), aimDirection=new T.Vector3()
@@ -829,7 +829,7 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
       if(!landing) landingArmed=false
     }
     const pose=!competitionRunning ? 'idle' : effect ? (effect.presented!==undefined && effect.result?.kind==='caught'?'celebrate':clock-effect.start<.89?'throw':'recovery') :
-      localAction ? 'pickup' : !player.grounded ? (player.vy>2.45?'jump':'air') : landingArmed ? 'land' :
+      localAction ? 'pickup' : !player.grounded ? 'air' : landingArmed ? 'land' :
       aiming ? 'aim' : gait
     rig.update(dt,pose,player.speed)
     if(localAction && clock-localAction.since>.66 && !localAction.sent) {
@@ -884,7 +884,9 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
     const boom=aiming?3.22:zoom+(player.stance==='sprint'?.45:0)
     const bob=reduced?0:Math.sin(clock*(player.stance==='sprint'?13:10))*Math.min(.018,player.speed*.004)
     target.set(focusX,player.y+1.43+bob,focusZ)
-    eye.set(focusX+s*boom,target.y+Math.sin(pitch)*boom,focusZ+c*boom)
+    const sideView=(!aiming&&!reduced&&competitionRunning) ? T.MathUtils.smoothstep(velocity,1.7,3.7)*.48 : 0
+    runCameraOffset=damp(runCameraOffset,sideView,6,dt)
+    eye.set(focusX+s*boom+c*runCameraOffset,target.y+Math.sin(pitch)*boom,focusZ+c*boom-s*runCameraOffset)
     // Shorten the boom before it crosses terrain or solid props.
     let obstruction=1
     for(let t=.1;t<=1;t+=.1) {

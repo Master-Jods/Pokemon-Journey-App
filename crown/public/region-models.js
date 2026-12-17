@@ -4,6 +4,7 @@ import { KTX2Loader } from '/vendor/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from '/vendor/libs/meshopt_decoder.module.js'
 import { clone } from '/vendor/utils/SkeletonUtils.js'
 import { terrainHeight } from './region.js'
+import { fieldMotion } from './trainer-motion.js'
 
 const woodland=['lantern','rocks-medium','present-a-cube','present-b-round','bench','reindeer','candy-cane-red','snow-pile']
 const loader=new GLTFLoader()
@@ -211,8 +212,8 @@ export function trainerRig(assets) {
     return new T.AnimationClip(clip.name,clip.duration,tracks)
   }
   rig.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true}})
-  const clips={idle:'Idle',walk:'Walk',backward:'Walk',run:'Run',sprint:'Run',jump:'crown-jump',
-    air:'crown-air',land:'crown-land',aim:'Idle_Attacking',throw:'crown-throw',pickup:'PickUp',recovery:'Idle_Attacking',celebrate:'crown-celebrate'}
+  const clips={idle:'Idle',walk:'Walk',backward:'Walk',run:'trainer-run',sprint:'trainer-sprint',
+    air:'trainer-air',land:'trainer-land',aim:'Idle_Attacking',throw:'crown-throw',pickup:'PickUp',recovery:'Idle_Attacking',celebrate:'crown-celebrate'}
   const animationLibrary=[...source.animations]
   const namedBones=new Map()
   sourceRig.traverse(node=>{if(node.isBone)namedBones.set(node.name.replace(/[^a-z0-9]/gi,'').toLowerCase(),node)})
@@ -227,37 +228,19 @@ export function trainerRig(assets) {
     return new T.AnimationClip(name,duration,tracks)
   }
   animationLibrary.push(
-    skeletalPose('crown-jump',.19,{
-      torso:[[.14,0,0],[.08,0,0]], upperlegl:[[-.28,0,0],[-.52,0,0]],
-      upperlegr:[[.18,0,0],[-.25,0,0]], lowerlegl:[[.3,0,0],[.65,0,0]], lowerlegr:[[.35,0,0],[.56,0,0]],
-      upperarml:[[-.19,0,0],[-.37,0,0]], upperarmr:[[.15,0,0],[-.24,0,0]],
-      lowerarml:[[.32,0,0],[.52,0,0]], lowerarmr:[[.32,0,0],[.48,0,0]],
-    }),
-    skeletalPose('crown-air',.48,{
-      torso:[[.08,0,0],[.12,0,0],[.17,0,0]],
-      upperlegl:[[-.52,0,0],[-.43,0,0],[-.29,0,0]], upperlegr:[[-.25,0,0],[-.34,0,0],[-.27,0,0]],
-      lowerlegl:[[.65,0,0],[.59,0,0],[.26,0,0]], lowerlegr:[[.56,0,0],[.53,0,0],[.24,0,0]],
-      upperarml:[[-.37,0,0],[-.28,0,0],[-.15,0,0]], upperarmr:[[-.24,0,0],[-.21,0,0],[-.13,0,0]],
-      lowerarml:[[.52,0,0],[.49,0,0],[.35,0,0]], lowerarmr:[[.48,0,0],[.44,0,0],[.31,0,0]],
-    }),
-    skeletalPose('crown-land',.24,{
-      torso:[[.17,0,0],[.29,0,0],[0,0,0]],
-      upperlegl:[[-.29,0,0],[-.52,0,0],[0,0,0]], upperlegr:[[-.27,0,0],[-.5,0,0],[0,0,0]],
-      lowerlegl:[[.26,0,0],[.82,0,0],[0,0,0]], lowerlegr:[[.24,0,0],[.8,0,0],[0,0,0]],
-      upperarml:[[-.15,0,0],[-.31,0,0],[0,0,0]], upperarmr:[[-.13,0,0],[-.22,0,0],[0,0,0]],
-      lowerarml:[[.35,0,0],[.45,0,0],[0,0,0]], lowerarmr:[[.31,0,0],[.43,0,0],[0,0,0]],
-    }),
     skeletalPose('crown-throw',.85,{upperarmr:[[0,0,0],[-1.1,-.4,.45],[-1.55,.16,-.22],[0,0,0]],
       lowerarmr:[[0,0,0],[.96,0,0],[.15,0,0],[0,0,0]],torso:[[0,0,0],[0,-.22,0],[.16,.22,0],[0,0,0]]}),
     skeletalPose('crown-celebrate',.86,{upperarmr:[[0,0,0],[-1.15,0,.4],[0,0,0]],upperarml:[[0,0,0],[-.9,0,-.35],[0,0,0]]}),
   )
-  const oneshots=new Set(['jump','air','land','throw','pickup','celebrate'])
+  const oneshots=new Set(['air','land','throw','pickup','celebrate'])
   const mixer=new T.AnimationMixer(rig)
+  const field=fieldMotion(humanoid,[...remap.values()])
   const actions={}
   for(const [state,clipName] of Object.entries(clips)) {
-    const clip=T.AnimationClip.findByName(animationLibrary,clipName)
+    const donor=T.AnimationClip.findByName(animationLibrary,clipName)
+    const clip=field[state]??(donor&&retarget(donor,state))
     if(!clip) continue
-    const action=mixer.clipAction(retarget(clip,state))
+    const action=mixer.clipAction(clip)
     if(oneshots.has(state)){action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true}
     actions[state]=action
   }

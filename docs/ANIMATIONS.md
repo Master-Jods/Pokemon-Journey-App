@@ -8,3 +8,5 @@ The Christmas village backdrop and PokéMart attendant are original generated ar
 
 - [Provided Wednesday arcade source](https://github.com/wednesday-pokemon/group4-wednesday-arcade)
 - [PokeAPI sprite source](https://github.com/PokeAPI/sprites)
+
+The trainer's original run and sprint clips use alternating arm swing, delayed elbow flex and wrist motion, and torso counter-rotation. Slight shoulder clearance and an eased camera offset keep the hands visible from the normal third-person play angle. The camera returns toward center for aiming and omits the running offset when reduced motion is enabled. The animation references were Epic's [Game Animation Sample](https://dev.epicgames.com/documentation/unreal-engine/game-animation-sample-project-in-unreal-engine) for responsive third-person locomotion and Animation Mentor's [character gait breakdown](https://www.animationmentor.com/blog/tutorial-animating-big-and-small-characters/) for motion overlap.
