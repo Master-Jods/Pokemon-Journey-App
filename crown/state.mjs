@@ -147,12 +147,10 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
       publishEvent(null,`${zone.name} weather changed to ${weather}.`)
       changed=true
     }
-    for(const report of sightings) if(report.status==='active' && (report.expiresAt<=at || !assetPool.has(report.formId))) {
-      report.status=assetPool.has(report.formId)?'expired':'unavailable'; report.closedAt=at; changed=true
-      if(report.status==='expired') {
-        spawnMetrics.expired++
-        publishEvent(null,`The ${report.species??placeById[report.regionId].species} sighting expired.`)
-      }
+    for(const report of sightings) if(report.status==='active' && !assetPool.has(report.formId)) {
+      report.status='unavailable'
+      report.closedAt=at
+      changed=true
     }
     for(const report of sightings){
       if(report.reservation?.expiresAt<=at){delete report.reservation; report.revealed={}; changed=true}
@@ -173,16 +171,15 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
       const remaining=competition.endsAt ? Math.max(60,(competition.endsAt-at)/1000) : 1800
       const gap=participating.reduce((sum,group)=>sum+Math.max(0,8-group.collection.length),0)
       const success=spawnMetrics.attempts ? Math.max(.25,spawnMetrics.caught/spawnMetrics.attempts) : .6
-      const expiry=spawnMetrics.expired/Math.max(1,spawnMetrics.published)
       const activeSightings=sightings.filter(report=>report.status==='active').length
-      const desired=remaining/Math.max(1,gap)*(success+.25)/(1+expiry)
+      const desired=remaining/Math.max(1,gap)*(success+.25)
       const interval=Math.max(spawnSettings.minSeconds,Math.min(spawnSettings.maxSeconds,desired*(1+activeSightings*.12)/(1+active*.18)))
       nextSightingAt=at+Math.round(interval*1000)
       spawnMetrics.published++
       spawnMetrics.rarities[rarity]=(spawnMetrics.rarities[rarity]??0)+1
       sightings.unshift({
         id:'sighting-'+randomUUID(),regionId:zone.id,speciesId:asset.speciesId,formId:asset.id,
-        species:asset.name??zone.species,type:asset.type??zone.type,...coordinates,hidden:coordinates,spawnRadius:2,discoveryRadius:2,createdAt:at,expiresAt:at+300000,
+        species:asset.name??zone.species,type:asset.type??zone.type,...coordinates,hidden:coordinates,spawnRadius:2,discoveryRadius:2,createdAt:at,
         status:'active',remainingClaims:1,maxClaims:1,rarity,weather:winterWeather(zone,at),
         revealed:{},retryAt:{},attempts:0,
       })
@@ -190,26 +187,30 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
       publishEvent(null,`A ${asset.name??zone.species} sighting was reported in ${zone.name}.`)
       changed=true
     }
-    if(sightings.length>100) sightings.length=100
+    if(sightings.length>100) {
+      const old=sightings.findLastIndex(report=>report.status!=='active')
+      if(old>=0) sightings.splice(old,1)
+    }
     if(changed) version++
   }
   function questAvailable(quest){
     if(quest.kind==='capture') return (stock[placeById[quest.location].dex]??0)>0
     if(quest.kind==='type') return habitats.some(({zone,asset})=>stock[asset.id]>0&&
       (asset.type??zone.type).split('/').some(type=>type.trim()===quest.type))
-    if(quest.kind==='investigate') return sightings.some(report=>report.status==='active'&&report.expiresAt>now())
+    if(quest.kind==='investigate') return sightings.some(report=>report.status==='active')
     return true
   }
   function publicSightings() {
-    return sightings.map(({id,regionId,formId,speciesId,species,type,x,y,z,spawnRadius,createdAt,expiresAt,status,remainingClaims,rarity,weather})=>({
-      id,regionId,formId,speciesId,species:species??placeById[regionId].species,type,x,y,z,spawnRadius,createdAt,expiresAt,
-      status:status==='active'&&expiresAt<=now()&&competition.status!=='paused'?'expired':status,remainingClaims,rarity,weather,
+    return sightings.map(({id,regionId,formId,speciesId,species,type,x,y,z,spawnRadius,createdAt,status,remainingClaims,rarity,weather})=>({
+      id,regionId,formId,speciesId,species:species??placeById[regionId].species,type,x,y,z,spawnRadius,createdAt,
+      status,remainingClaims,rarity,weather,
+      classification:isPseudoLegendary(species??placeById[regionId].species)?'Pseudo-legendary':'Regular',
     }))
   }
   function encounters(actorId) {
     const at=now()
     return sightings.flatMap(report=>{
-      if(report.status!=='active'||!assetPool.has(report.formId)||report.expiresAt<=at||report.reservation?.actorId!==actorId||report.reservation.expiresAt<=at||!report.remainingClaims||typeof report.revealed[actorId]!=='object'||
+      if(report.status!=='active'||!assetPool.has(report.formId)||report.reservation?.actorId!==actorId||report.reservation.expiresAt<=at||!report.remainingClaims||typeof report.revealed[actorId]!=='object'||
         (report.retryAt[explorers.get(actorId)?.group]??0)>at || !stock[report.formId]) return []
       const zone=placeById[report.regionId]
       return [{id:report.id,rarity:report.rarity,...report.revealed[actorId],zone:zone.id,dex:report.formId,speciesId:assetPool.get(report.formId).speciesId,form:assetPool.get(report.formId).form,species:report.species??zone.species,type:report.type}]
@@ -272,17 +273,25 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
   function view(actor = {}) {
     const group = groups.find(g => g.id === actor.group)
     return {
-      ...(group && ['trainer','pokesocial','intelligence'].includes(actor.station) ? {sightings:publicSightings()} : {}),
+      ...(actor.station==='pokesocial' || group && ['trainer','intelligence'].includes(actor.station) ? {sightings:publicSightings()} : {}),
       version, announcement, competition, standings: rank(), quests:quests.filter(quest=>questAvailable(quest)||group?.missions[quest.id]).map(quest=>({...quest,available:questAvailable(quest)})), population: { ...population },
       ...(group && actor.station==='exploration' ? {
         explorer: explorers.get(actor.id),
         encounters: encounters(actor.id),
-        waypointClosures: sightings.filter(report=>(report.status!=='active'||report.expiresAt<=now()) && !sightings.some(active=>active.status==='active'&&active.expiresAt>now()&&active.x===report.x&&active.z===report.z)).map(({x,y,z})=>[x,y,z]),
+        waypointClosures: sightings.filter(report=>report.status!=='active' && !sightings.some(active=>active.status==='active'&&active.x===report.x&&active.z===report.z)).map(({x,y,z})=>[x,y,z]),
         explorationAssetForms:[...assetPool.keys()],
         weather: Object.fromEntries(regions.map(zone=>[zone.id,winterWeather(zone,now())])),
       } : {}),
       market: Object.values(market).map(item=>({...item,stock:marketStock(item.id)})), feed, role: actor.station,
       group:group&&{...group,collection:group.collection.map(p=>({...p,stats:pokemonStats(p)}))},
+      ...(actor.station==='arena' && !group ? {matches:matches.map(match=>({
+        id:match.id,round:match.round,groups:match.groups,status:match.status,winner:match.winner,
+        ready:match.groups.filter(id=>{
+          if (match.status==='scheduled') return Object.hasOwn(match.rosters??{},id)
+          const registration=groups.find(group=>group.id===id)?.registration
+          return registration && (!registration.matchId||registration.matchId===match.id)
+        }),
+      }))} : {}),
       ...(group&&['arena','trainer'].includes(actor.station)?{matches:matches.filter(m=>m.groups.includes(group.id)).map(({rosters,...match})=>match)}:{}),
       ...(group && actor.station === 'intelligence' ? {
         rivals: publicScouting(groups.filter(g => g.id !== group.id && g.eventRegistered), matches),
@@ -415,7 +424,7 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
 
         const revealed=[]
         for(const report of sightings) {
-          if(report.status==='active' && assetPool.has(report.formId) && report.expiresAt>now() && report.remainingClaims>0 &&
+          if(report.status==='active' && assetPool.has(report.formId) && report.remainingClaims>0 &&
             (!report.reservation||report.reservation.expiresAt<=now()) &&
             (!isPseudoLegendary(report.species)||group.collection.filter(p=>isPseudoLegendary(p.species)).length<2) &&
             report.regionId===location && typeof report.revealed[actor.id]!=='object' && position.grounded &&
@@ -660,7 +669,6 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
         } else if(data.command==='resume'&&competition.status==='paused'){
           const elapsed=at-competition.pausedAt
           for(const report of sightings.filter(item=>item.status==='active')){
-            report.expiresAt+=elapsed
             if(report.reservation) report.reservation.expiresAt+=elapsed
           }
           nextSightingAt+=elapsed
@@ -687,6 +695,7 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
         if (matches.some(match=>match.status==='scheduled'&&match.groups.some(id=>entrants.some(g=>g.id===id)))) fail('One of these groups already has a scheduled battle.')
         const match=matches.find(match=>match.groups.every(id=>entrants.some(group=>group.id===id)))
         if (!match || match.status!=='awaiting-registration') fail('Choose a pending round-robin battle.')
+        if(entrants.some(group=>group.registration.matchId&&group.registration.matchId!==match.id)) fail('Both groups must register for this matchup.')
         match.status='scheduled'
         match.rosters=structuredClone(Object.fromEntries(entrants.map(group=>[group.id,group.registration])))
         match.scheduledAt=now()
@@ -715,6 +724,9 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
         break
       }
       case 'register': {
+        if (data.matchId && !matches.some(match=>match.id===data.matchId && match.status==='awaiting-registration' && match.groups.includes(group.id))) {
+          fail('This group cannot register for the selected matchup.')
+        }
         const username = String(data.username ?? '').trim()
         if (!/^[A-Za-z0-9][A-Za-z0-9 -]{0,17}$/.test(username)) fail('Enter a valid Pokémon Showdown username.')
         const team = group.lineups.find(t => t.id === group.activeLineup)
@@ -724,11 +736,12 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
         if (groups.some(g => g.registration?.normalized === normalized)) fail('This Showdown username is already registered.')
         const roster=team.ids.map(id=>group.collection.find(p=>p.id===id))
         const validated=buildLineup(team.name,roster,team.text)
-        group.registration = { lineupId:team.id, username, normalized, team: team.ids.map(id => ({ ...group.collection.find(p => p.id === id) })), text: validated.text, items: { ...validated.items }, at: now() }
+        group.registration = { lineupId:team.id, matchId:data.matchId??null, username, normalized, team: team.ids.map(id => ({ ...group.collection.find(p => p.id === id) })), text: validated.text, items: { ...validated.items }, at: now() }
         log(group, `Registered for Winter Arena as ${username}.`)
         break
       }
       case 'withdraw':
+        if(data.matchId && (!matches.some(match=>match.id===data.matchId&&match.status==='awaiting-registration'&&match.groups.includes(group.id)) || !group.registration || group.registration.matchId && group.registration.matchId!==data.matchId)) fail('This group has no registration for that matchup.')
         if(matches.some(m=>m.status==='scheduled'&&m.groups.includes(group.id))) fail('This group has a scheduled official match.')
         group.registration = null; log(group, 'Withdrew from Winter Arena.'); break
       case 'announce':
@@ -751,6 +764,13 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
   tickSightings()
   return {
     view, act, tickSightings, registerEventGroup,
+    arenaExport(groupId,matchId) {
+      const match=matches.find(row=>row.id===matchId&&row.groups.includes(groupId))
+      if(!match) fail('Select your official matchup.')
+      const registration=match.rosters?.[groupId]??(match.status==='awaiting-registration' ? groups.find(group=>group.id===groupId)?.registration : undefined)
+      if(!registration || (registration.matchId && registration.matchId!==matchId)) fail('Register your team for this matchup first.')
+      return registration.text
+    },
     scout(id) { return publicScouting(groups.filter(group=>group.id===id&&group.eventRegistered),matches)[0] },
     isEventGroup(id) { return groups.some(group => group.id === id && group.eventRegistered) },
     verifyEventGroup(id,pin) { return verifyGroupPin(pin, groupCredentials[id]) },

@@ -122,7 +122,7 @@ test('a restored event keeps authoritative progress and checkout idempotency', (
   assert.equal(restored.view(buyer).market.find(item=>item.id==='pokeball').stock,148)
 })
 
-test('hidden discoveries, first claim, and expiry stay authoritative across groups',()=>{
+test('hidden discoveries and first claim stay authoritative across groups without sighting expiry',()=>{
  let time=0, serial=0
  const game=createEvent({now:()=>time,roll:()=>0,random:()=>0,assetPool:new Map([[25,fixturePool.get(25)]])})
  const accept=(group,action,data)=>game.act(player('exploration',group),action,data,`sighting-qa-${++serial}`)
@@ -154,7 +154,12 @@ test('hidden discoveries, first claim, and expiry stay authoritative across grou
  game.tickSightings()
  time+=910000
  game.tickSightings()
- assert.equal(game.view(player('pokesocial',1)).sightings.some(row=>row.status==='expired'),true)
+ const publicView=game.view({station:'pokesocial'})
+ assert.equal(publicView.group,undefined)
+ const ongoing=publicView.sightings.find(row=>row.status==='active')
+ assert.ok(ongoing)
+ assert.equal(ongoing.expiresAt,undefined)
+ assert.equal(ongoing.classification,'Regular')
 })
 
 

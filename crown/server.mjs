@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { createEvent, stationNames } from './state.mjs'
 import { openLocalStore } from './local-store.mjs'
@@ -18,31 +18,49 @@ function enqueue(operation) {
 function notify() {
   for(const connection of updates) connection.write('event: revision\ndata: changed\n\n')
 }
-function commit(operation) {
+function savedState() {
+  return {...event.snapshot(),stationSessions:[...sessions].filter(([,session])=>session.idleUntil>Date.now())}
+}
+function restoreState(snapshot, initialPhase) {
+  event=createEvent({snapshot,initialPhase})
+  sessions.clear()
+  for(const [id,session] of snapshot?.stationSessions??[]) {
+    if(session.idleUntil>Date.now()) sessions.set(id,session)
+  }
+}
+let sessionsDirty=false
+let lastSessionSave=0
+function commit(operation, force=false) {
   return enqueue(async ()=>{
     const before=event.view().version
-    const rollback=persistence ? event.snapshot() : null
+    const rollback=persistence ? savedState() : null
     let value
     try { value=operation(event) }
     catch(error) {
-      if(rollback) event=createEvent({snapshot:rollback})
+      if(rollback) restoreState(rollback)
       throw error
     }
-    if(event.view().version===before) return value
+    const changed=event.view().version!==before
+    if(!changed && !force && !(persistence&&sessionsDirty&&Date.now()-lastSessionSave>=60000)) return value
     if(persistence) {
-      try { revision=await persistence.save(revision,event.snapshot()) }
+      try {
+        // Clear before awaiting so keepalives received during this write remain dirty.
+        sessionsDirty=false
+        revision=await persistence.save(revision,savedState())
+        lastSessionSave=Date.now()
+      }
       catch(error) {
         try {
           const current=await persistence.load()
-          event=createEvent({snapshot:current.revision>revision && current.payload ? current.payload : rollback})
+          restoreState(current.revision>revision && current.payload ? current.payload : rollback)
           revision=current.revision
         } catch {
-          event=createEvent({snapshot:rollback})
+          restoreState(rollback)
         }
         throw error
       }
     }
-    notify()
+    if(changed) notify()
     return value
   })
 }
@@ -65,7 +83,7 @@ function stateView(actor) {
   const view=event.view(actor)
   if(actor?.station==='admin') view.storage=process.env.CROWN_DB_PATH?'SQLite':persistence?'Supabase':'Memory'
   if(actor?.station==='admin') view.stationMonitoring=terminalStations.map(station=>({
-    station, online:[...sessions.values()].filter(session=>session.station===station&&session.expires>Date.now()).length,
+    station, online:[...sessions.values()].filter(session=>session.station===station&&session.idleUntil>Date.now()).length,
   }))
   return view
 }
@@ -83,7 +101,14 @@ async function body(request) {
   return JSON.parse(data || '{}')
 }
 function drop(token) {
-  sessions.delete(token)
+  if(sessions.delete(token)) sessionsDirty=true
+}
+function sessionId(token) {
+  return token ? createHmac('sha256',adminKey).update(token).digest('hex') : undefined
+}
+function extendSession(actor) {
+  actor.idleUntil=Date.now()+idleLifetime
+  sessionsDirty=true
 }
 
 function signIn(data, scope) {
@@ -99,7 +124,6 @@ function groupNumber(value) {
   return id
 }
 
-const sessionLifetime = 4 * 60 * 60 * 1000
 const idleLifetime = 30 * 60 * 1000
 
 function allowCredentialAttempt(request, key) {
@@ -135,10 +159,14 @@ const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost')
   const hostname=(request.headers.host??'').toLowerCase().split(':')[0]
   const scope=Object.hasOwn(hostScopes,hostname)?hostScopes[hostname]:application
-  const token = request.headers.authorization?.split(' ')[1]
-  let actor = sessions.get(token)
-  if(scope && actor?.station!==scope) actor=undefined
-  if (actor && Math.min(actor.expires,actor.idleUntil) <= Date.now()) { drop(token); actor = undefined }
+  const token = sessionId(request.headers.authorization?.split(' ')[1])
+  function activeSession() {
+    const session=sessions.get(token)
+    if(!session || (scope && session.station!==scope)) return undefined
+    if(session.idleUntil>Date.now()) return session
+    drop(token)
+  }
+  const actor=activeSession()
   try {
     if (url.pathname === '/api/config' && request.method === 'GET') return json(response, 200, { startsAt: Number.isFinite(startsAt) ? startsAt : null })
     if (url.pathname === '/api/scout' && request.method === 'GET' && (!scope || scope==='intelligence')) {
@@ -148,7 +176,8 @@ const server = createServer(async (request, response) => {
     }
     if (url.pathname === '/api/state' && request.method === 'GET') {
       await writeQueue
-      return json(response, 200, stateView(actor))
+      const publicStation=scope||url.searchParams.get('station')
+      return json(response, 200, stateView(['pokesocial','arena'].includes(publicStation) ? {station:publicStation} : activeSession()))
     }
     if (url.pathname === '/api/updates' && request.method === 'GET') {
       if (updates.size >= 120) return json(response, 503, { error:'Live updates temporarily full.' })
@@ -161,48 +190,46 @@ const server = createServer(async (request, response) => {
     }
     if (url.pathname === '/api/group-session' && request.method === 'POST') {
       const { group, station, pin, create } = await body(request)
-      if (!['trainer', 'exploration', 'intelligence', 'pokesocial', 'arena'].includes(station) ||
+      if (!['trainer', 'exploration', 'intelligence'].includes(station) ||
           (scope && station !== scope)) throw new Error('This station does not offer group registration.')
       const id = groupNumber(group)
       const failedAttempt = allowCredentialAttempt(request,'group:'+id)
-      try {
-        if (station==='trainer' && create===true) {
-          await commit(current=>current.registerEventGroup(id,pin))
-        } else {
-          await writeQueue
-          authorizeGroup(event,id,pin)
-        }
-      } catch (error) {
-        failedAttempt()
-        throw error
-      }
-      for (const [expiredToken, session] of sessions) {
-        if (Math.min(session.expires,session.idleUntil) <= Date.now()) drop(expiredToken)
-      }
-      if (actor) drop(token)
       const newToken = randomUUID()
+      const idHash=sessionId(newToken)
       const session = {
-        id: 'group:' + id + ':' + (station === 'exploration' ? newToken : station),
-        group: id, station, expires: Date.now() + sessionLifetime, idleUntil: Date.now() + idleLifetime,
+        id: 'group:' + id + ':' + (station === 'exploration' ? idHash : station),
+        group: id, station, idleUntil: Date.now() + idleLifetime,
       }
-      sessions.set(newToken, session)
+      await commit(current=>{
+        try {
+          if(station==='trainer' && create===true) current.registerEventGroup(id,pin)
+          else authorizeGroup(current,id,pin)
+        } catch(error) { failedAttempt();throw error }
+        for(const [expired,entry] of sessions) if(entry.idleUntil<=Date.now()) drop(expired)
+        if(actor) drop(token)
+        sessions.set(idHash,session)
+      },true)
       return json(response, 200, { token: newToken, state: stateView(session) })
     }
     if (url.pathname === '/api/group-action' && request.method === 'POST') {
       const { group, pin, action, data, key } = await body(request)
-      const station = action === 'buy' ? 'pokemart' : action === 'accept' ? 'missions' : null
+      const station = action === 'buy' ? 'pokemart' : action === 'accept' ? 'missions' : ['publish','like','comment'].includes(action) ? 'pokesocial' : ['register','withdraw','arena-team'].includes(action) ? 'arena' : null
       if (!station || (scope && station !== scope)) throw new Error('This action belongs to a different station.')
       const id = groupNumber(group)
       const nextActor = { id: 'group:' + id + ':' + station, group: id, station }
       const failedAttempt = allowCredentialAttempt(request,'group:'+id)
-      await commit(current => {
+      const team=await commit(current => {
         try { authorizeGroup(current,id,pin) }
         catch (error) { failedAttempt(); throw error }
+        if(station==='arena' && typeof data?.matchId!=='string') throw new Error('Select an official matchup.')
+        if(action==='arena-team') return current.arenaExport(id,data.matchId)
         current.act(nextActor, action, data, key)
+        if(action==='register') return current.arenaExport(id,data.matchId)
       })
       const updated = stateView(nextActor).group
       return json(response, 200, {
-        state: stateView(),
+        state: stateView(['pokesocial','arena'].includes(station) ? {station} : undefined),
+        ...(team ? {team} : {}),
         group: updated.name,
         coins: updated.coins,
       })
@@ -215,16 +242,16 @@ const server = createServer(async (request, response) => {
       try { nextActor = signIn(credentials,scope) }
       catch (error) { failedAttempt(); throw error }
       const newToken = randomUUID()
-      sessions.set(newToken, { ...nextActor, expires:Date.now()+sessionLifetime, idleUntil:Date.now()+idleLifetime })
+      await commit(()=>sessions.set(sessionId(newToken), { ...nextActor, idleUntil:Date.now()+idleLifetime }),true)
       return json(response, 200, { token: newToken, state: stateView(nextActor) })
     }
     if (url.pathname === '/api/logout' && request.method === 'POST') {
-      drop(token)
+      if(actor) await commit(()=>drop(token),true)
       return json(response, 200, event.view())
     }
     if (url.pathname === '/api/session-activity' && request.method === 'POST') {
       if (!actor) return json(response,401,{error:'Enter your credentials again.'})
-      actor.idleUntil=Date.now()+idleLifetime
+      extendSession(actor)
       return json(response,200,{ok:true})
     }
     if (url.pathname === '/api/action' && request.method === 'POST') {
@@ -237,14 +264,15 @@ const server = createServer(async (request, response) => {
         verifiedData=await verifyShowdownReplay(data??{},match)
       }
       await commit(current=>{
-        if (!sessions.has(token)) throw new Error('Enter your credentials again.')
-        current.act(actor, action, verifiedData, key)
+        const session=activeSession()
+        if (!session) throw new Error('Enter your credentials again.')
+        current.act(session, action, verifiedData, key)
         if (['configure-group','reset-pre-event'].includes(action)) {
           for (const [sessionToken,session] of sessions) if (session.group===Number(data.group)) drop(sessionToken)
         }
+        extendSession(session)
       })
-      actor.idleUntil=Date.now()+idleLifetime
-      return json(response, 200, stateView(actor))
+      return json(response, 200, stateView(activeSession()))
     }
     const oldRoute = url.pathname.replace(/^\//, '')
     const vendor = {
@@ -310,7 +338,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if(persistence) {
     const initial=await persistence.load()
     revision=initial.revision
-    event=createEvent({snapshot:initial.payload,initialPhase:production ? 'registration' : 'exploration'})
+    restoreState(initial.payload,production ? 'registration' : 'exploration')
     const stopWatching=persistence.watch?.(remote=>{
       if(remote<=revision) return
       void enqueue(async ()=>{
@@ -318,7 +346,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         const next=await persistence.load()
         if(next.revision<=revision) return
         revision=next.revision
-        event=createEvent({snapshot:next.payload})
+        restoreState(next.payload)
         notify()
       }).catch(error=>console.error(error.message))
     })

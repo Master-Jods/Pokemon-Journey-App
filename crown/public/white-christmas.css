@@ -81,7 +81,35 @@ body[data-station=pokesocial] .post header{color:#195e50}
 body[data-station=pokesocial] .post button{background:#186b56}
 .quest-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px}
 body[data-station=missions] main>.panel{max-width:none}
-body[data-station=missions] .quest{align-items:start}
+body[data-station=missions] .quest {
+  display: grid;
+  grid-template-columns: 37px minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+}
+body[data-station=missions] .quest-copy { min-width: 0; }
+body[data-station=missions] .quest-action {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+body[data-station=missions] .quest-confirmation {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 12px;
+  background: #edf6f3;
+  border: 1px solid #bfd9d2;
+  border-radius: 12px;
+}
+body[data-station=missions] .quest-confirmation form { margin: 0; }
+body[data-station=missions] .quest-confirmation input {
+  width: 100%;
+  min-width: 0;
+  scroll-margin-top: 12px;
+}
+body[data-station=missions] .quest-confirmation .buttons { flex-wrap: wrap; }
 .quest h3{color:#193d4d}
 .quest-emblem,.group-emblem{display:grid;place-items:center;flex-shrink:0;width:37px;height:37px;border-radius:10px;color:#196653;background:#e0f0eb;border:1px solid #9bc4b6;font-weight:800}
 .quest .tag{background:#e2f2eb;color:#155d4a}

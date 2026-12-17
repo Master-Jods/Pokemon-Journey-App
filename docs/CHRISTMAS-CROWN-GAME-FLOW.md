@@ -19,7 +19,7 @@ Initial allowances apply once. Admin can configure them during registration for 
 
 The API-backed roster contains 75 eligible species. The 25 Crown tier entries include 10 actual Gen IX pseudo-legendaries and 15 event rarity picks. Each actual pseudo-legendary counts toward the two-per-group capture limit and the one-per-official-lineup limit.
 
-PokéSocial lists species, artwork, type, rarity, habitat, X/Y/Z, creation and expiry, and status. The explorer copies the coordinates to the Exploration Atlas, then walks to the waypoint using its distance and direction. The Atlas automatically displays landmarks and region information. Entering the discovery area reveals the encounter to the explorer holding the reservation. Sightings expire after five minutes. Reservations last 45 seconds, and a failed valid throw renews the reservation until the third failure ends the sighting. The first successful claim closes the encounter for everyone.
+PokéSocial is public and lists species, artwork, type, classification, rarity, habitat, X/Y/Z, report time and status. Posting, replies and likes use the group PIN at confirmation. The explorer copies the coordinates to the Exploration Atlas, then walks to the waypoint using its distance and direction. The Atlas automatically displays landmarks and region information. Entering the discovery area reveals the encounter to the explorer holding the reservation. Sightings have no time limit. Reservations last 45 seconds, and a failed valid throw renews the reservation until the third failure ends the sighting. The first successful claim closes the encounter for everyone.
 
 | Rarity | Poké Ball | Great Ball | Ultra Ball |
 |---|---:|---:|---:|

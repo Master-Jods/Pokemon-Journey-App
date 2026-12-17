@@ -18,7 +18,8 @@ const app = document.querySelector('#app')
 const notice = document.querySelector('#notice')
 const sessionKey = `crown-group-session:${station}`
 const sharedCounter = ['pokemart', 'missions'].includes(station)
-let token = sessionStorage.getItem(sessionKey)
+const publicStation = ['pokesocial','arena'].includes(station)
+let token = publicStation ? null : sessionStorage.getItem(sessionKey)
 let state
 let course
 let running = false
@@ -54,7 +55,7 @@ document.body.dataset.station = station
 
 
 async function api(path, payload) {
-  const response = await fetch(`/api/${path}`, {
+  const response = await fetch(`/api/${publicStation&&path==='state'?'state?station='+station:path}`, {
     method: payload === undefined ? 'GET' : 'POST',
     headers: { ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: payload === undefined ? undefined : JSON.stringify(payload),
@@ -308,16 +309,16 @@ function applyMapPosition() {
  if(svg) svg.style.transform=`translate(${mapPan.x}px,${mapPan.y}px) scale(${mapZoom})`
 }
 function sightingCards(compact=false) {
- const list=(state.sightings??[]).filter(report=>!compact||report.status==='active')
- return list.length?`<div class="sighting-grid">${list.map(report=>`<article class="card sighting-card"><header><span class="tag">${esc(report.type)}</span><strong>${esc(report.status.toUpperCase())}</strong></header>${sprite({dex:report.formId},true)}<h3>${esc(report.species)} · ${esc(regionById[report.regionId].name)}</h3><p>X ${report.x.toFixed(2)} · Y ${report.y.toFixed(2)} · Z ${report.z.toFixed(2)}</p><p><small>${esc(report.rarity)} · ${time(report.createdAt)} created · ${time(report.expiresAt)} expires · ${esc(report.weather)}</small></p>${report.status==='active'?`<span data-expires="${report.expiresAt}"></span><p>Search within ${report.spawnRadius} world units of the report.</p>`:report.status==='unavailable'?'<p>The required 3D model is unavailable.</p>':'<p>This sighting has closed.</p>'}</article>`).join('')}</div>`:empty('No active sightings. Encounters open when a verified 3D model is available.')
+  const list=(state.sightings??[]).filter(report=>!compact||report.status==='active')
+  return list.length ? `<div class="sighting-grid">${list.map(report=>`<article class="card sighting-card">
+    <header><span class="tag">${esc(report.type)}</span><strong>${esc(report.status.toUpperCase())}</strong></header>
+    ${sprite({dex:report.formId},true)}<h3>${esc(report.species)} · ${esc(regionById[report.regionId].name)}</h3>
+    <p><span class="tag">${esc(report.classification)}</span> <span class="tag">${esc(report.rarity==='Pseudo-legendary'?'Crown tier':report.rarity)}</span></p>
+    <p>X ${report.x.toFixed(2)} · Y ${report.y.toFixed(2)} · Z ${report.z.toFixed(2)}</p>
+    <p><small>Reported ${time(report.createdAt)} · ${esc(report.weather)}</small></p>
+    ${report.status==='active'?`<p>Search within ${report.spawnRadius} world units of the report.</p>`:report.status==='unavailable'?'<p>The required 3D model is unavailable.</p>':'<p>This sighting has closed.</p>'}
+  </article>`).join('')}</div>` : empty('No sightings yet.')
 }
-function updateSightingTimers() {
- for(const element of app.querySelectorAll('[data-expires]')){
-   const seconds=Math.max(0,Math.ceil((Number(element.dataset.expires)-Date.now())/1000))
-   element.textContent=seconds?`Expires in ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`:'Expired'
- }
-}
-setInterval(updateSightingTimers,1000)
 function receiveWorld(next) {
   if(next.version<state.version || !next.group) return
   const recommendation=next.group.activity.find(e=>e.kind==='recommendation' && !state.group.activity.some(old=>old.id===e.id))
@@ -447,7 +448,7 @@ function habitatAtlas() {
 }
 function intelligence() {
   const g = group()
-  `<div class="grid two">${panel('Habitat intelligence', `<p>${g.credits} credits · One credit per recommendation</p><div class="grid cards">${places.map(place => `<article class="card">${sprite(place)}<h3>${place.species}</h3><p>${place.name} · ${place.type}</p><meter min="0" max="24" value="${state.population[place.id]}">${state.population[place.id]}</meter><p>${state.population[place.id]} available · ${findRoute(g.location, place.id).cost} route cost</p>${button('Recommend to group', 'recommend', place.id, g.credits && state.population[place.id] ? '' : 'disabled')}</article>`).join('')}</div>`)}
+  return scoutPanel() + `<div class="grid two">${panel('Habitat intelligence', `<p>${g.credits} credits · One credit per recommendation</p><div class="grid cards">${places.map(place => `<article class="card">${sprite(place)}<h3>${place.species}</h3><p>${place.name} · ${place.type}</p><meter min="0" max="24" value="${state.population[place.id]}">${state.population[place.id]}</meter><p>${state.population[place.id]} available · ${findRoute(g.location, place.id).cost} route cost</p>${button('Recommend to group', 'recommend', place.id, g.credits && state.population[place.id] ? '' : 'disabled')}</article>`).join('')}</div>`)}
     <div>${panel('Habitat atlas',habitatAtlas())}${panel('Research desk', `<label>Research question<select id="research-question">
     <option value="counter" ${researchQuestion === 'counter' ? 'selected' : ''}>What should we catch to counter rivals?</option>
     <option value="market" ${researchQuestion === 'market' ? 'selected' : ''}>Which supplies could run low?</option>
@@ -456,22 +457,23 @@ function intelligence() {
     ${panel('Competitor summary', state.rivals.map(rival => `<article class="card"><h3>${esc(rival.name)}</h3><p>${Object.keys(rival.types).length?`<span class="rival-chart">${Object.entries(rival.types).map(([type,count])=>`<span>${esc(type)}</span><meter aria-label="${esc(type)}" min="0" max="${Math.max(1,...Object.values(rival.types))}" value="${count}">${count}</meter><span>${count}</span>`).join('')}</span>`:'No public catches to analyze yet.'}`+ `</p></article>`).join(''))}${panel('Market watch', `<ul class="activity">${state.market.map(p => `<li>${esc(p.name)} <span>${p.price} coins · ${p.sold} sold</span></li>`).join('')}</ul>`)}${panel('Sent recommendations', activity(g.activity.filter(e => e.kind === 'recommendation')))}</div></div>`
 }
 
-function social(readonly = false) {
-  if(!readonly) {
-    const tabs=`<nav aria-label="PokéSocial feeds">${[['sightings','Pokémon Sightings'],['achievements','Group Achievements'],['community','Community Updates'],['events','World Events']].map(([id,label])=>button(label,'social-feed',id,`aria-pressed="${socialTab===id}"`)).join('')}</nav>`
-    if(socialTab==='sightings') return tabs+panel('Pokémon Sighting Network',sightingCards())
-    if(socialTab==='community') return tabs+panel('Community Updates',`<p>Group reputation: ${group().reputation} / 100</p><p>${esc(state.announcement)}</p>`)+social(true)
-    if(socialTab==='events') return tabs+panel('World Events',`<p>${esc(state.announcement)}</p>`+sightingCards())
-    return tabs+achievementFeed(false)
-  }
-  return achievementFeed(true)
-}
-function achievementFeed(readonly) {
-  return `<div class="grid ${readonly ? '' : 'social-grid'}">${readonly ? '' : '<div>'+panel('Reputation',`<p><strong>${group().reputation}</strong> / 100 reputation</p><progress max="100" value="${group().reputation}"></progress><p>${Math.round(discount()*100)}% current PokéMart discount</p>`)+panel('Post an update',`<form id="publish" class="stack"><label>Community update<textarea name="caption" minlength="5" maxlength="180" rows="3" required></textarea></label><button>Post</button></form>`)+'</div>'}
-  ${panel('Community feed', state.feed.map(post => `<article class="card post"><header><strong><span class="group-emblem">✦</span> ${esc(post.group)}</strong><time>${time(post.at)}</time></header><h3>${esc(post.text)}</h3><p>${esc(post.caption)}</p><p class="muted">${post.keywords.map(w => `#${esc(w)}`).join(' ')}</p>
-    <details class="social-comments"><summary>${post.comments?.length??0} comments</summary>
+function social() {
+  const tabs=`<nav aria-label="PokéSocial feeds">${[['sightings','Pokémon Sightings'],['achievements','Group Achievements'],['community','Community Updates'],['events','World Events']].map(([id,label])=>button(label,'social-feed',id,`aria-pressed="${socialTab===id}"`)).join('')}</nav>`
+  if(socialTab==='sightings') return tabs+panel('Pokémon Sighting Network',sightingCards())
+  if(socialTab==='events') return tabs+panel('World Events',`<p>${esc(state.announcement)}</p>`+sightingCards())
+  const posts=state.feed.filter(post=>socialTab==='community'?!post.verified:post.verified)
+  const credentials=()=>`<div class="buttons">${groupInput()}${groupPinInput()}</div>`
+  const publish=socialTab==='community' ? panel('Post an update',`<form data-social-action="publish" class="stack">
+    <label>Community update<textarea name="caption" minlength="5" maxlength="180" required></textarea></label>
+    ${credentials()}<button>Post as group</button></form>`) : ''
+  return tabs+publish+panel(socialTab==='community'?'Community feed':'Verified achievements',
+    posts.map(post=>`<article class="card post"><header><strong>${esc(post.group)}</strong><time>${time(post.at)}</time></header>
+    <h3>${esc(post.text)}</h3><p>${esc(post.caption)}</p>
+    <details class="social-comments"><summary>♡ ${post.likes.length} · ${post.comments?.length??0} comments</summary>
     ${(post.comments??[]).map(c=>`<p><strong>${esc(c.group)}</strong> ${esc(c.text)}</p>`).join('')}
-    ${readonly?'':`<form data-comment="${post.id}" class="buttons"><input name="text" maxlength="160" aria-label="Comment" required><button>Reply</button></form>`}</details><div class="buttons"><span>♡ ${post.likes.length}</span>${readonly || post.groupId === group().id ? '' : button('Like', 'like', post.id, post.likes.includes(group().id) ? 'disabled' : '')}</div></article>`).join('') || empty('No achievements have been published yet.'))}</div>`
+    <form data-social-action="comment" data-post="${esc(post.id)}" class="stack">
+    ${credentials()}<label>Comment<input name="text" maxlength="160"></label>
+    <div class="buttons"><button>Reply</button><button name="action" value="like">Like</button></div></form></details></article>`).join('') || empty('No posts yet.'))
 }
 
 function missions(readonly = false) {
@@ -479,27 +481,42 @@ function missions(readonly = false) {
   const active = g ? Object.values(g.missions).filter(status => status === 'active').length : 0
   return panel('Christmas quest board', `${g ? `<p class="quest-capacity">${3-active} of 3 active mission slots available</p>` : ''}<div class="quest-list">${state.quests.filter(q => !readonly || g?.missions[q.id]).map(q => {
     const status = g?.missions[q.id]
-    return `<article class="card quest"><span class="quest-emblem" aria-hidden="true">✦</span><div>
+    const canAccept = !readonly && !status && q.available
+    const confirming = canAccept && confirmation?.action === 'accept' && confirmation.id === q.id
+    return `<article class="card quest"><span class="quest-emblem" aria-hidden="true">✦</span><div class="quest-copy">
       <h3>${esc(q.title)}</h3><p>${esc(q.description)}</p><p>${esc(placeById[q.location].name)} · ${q.coins} coins · ${q.points} points</p>
     </div><div class="quest-action"><span class="tag">${esc(status ?? (q.available ? 'Available' : 'Asset unavailable'))}</span>
-    ${readonly || status || !q.available ? '' : confirmation?.id === q.id ? groupConfirmation('Confirm mission') : button('Accept mission', 'accept', q.id)}
-    </div></article>`
+    ${canAccept && !confirming ? button('Accept mission', 'accept', q.id) : ''}</div>
+    ${confirming ? `<div class="quest-confirmation">${groupConfirmation('Confirm mission')}</div>` : ''}
+    </article>`
   }).join('') || empty('No active missions.')}</div>`)
 }
 
+let arenaMatchId
 function arena() {
-  const g = group()
-  const team = g.lineups.find(t => t.id === g.activeLineup)
-  const scheduled=state.matches?.find(match=>match.status==='scheduled')
-  const completed=state.matches?.filter(match=>match.status==='complete').toReversed()??[]
-  return `<div class="grid two">${panel('Winter Arena registration', `<p>Bring an active three-Pokémon lineup and your Pokémon Showdown username. Play at the exported levels with no held items or transformations. A referee records each official result.</p><p>Active lineup: <strong>${esc(team?.name ?? 'No active lineup')}</strong></p>
-    ${team?`<div class="arena-roster">${team.ids.map(id=>g.collection.find(p=>p.id===id)).filter(Boolean).map(p=>`<span>${sprite(p)}<small>${esc(p.species)}</small></span>`).join('')}</div>`:''}
-    ${g.registration ? `<p class="tag">Registered as ${esc(g.registration.username)}</p><p>${g.registration.team.map(p => esc(p.species)).join(' · ')}</p>${button('Download registered team', 'registered-team')}${button('Withdraw registration', 'withdraw')}` : `<form id="register" class="stack"><label>Pokémon Showdown username<input name="username" required maxlength="18"></label><button ${team?.ids.length === ARENA_TEAM_SIZE ? '' : 'disabled'}>Register lineup</button></form>`}`)}
-    ${panel('Arena lobby', `<div class="versus"><span class="group-emblem">❄</span><span>${esc(g.name)}</span><abbr title="versus">VS</abbr><span>${esc(state.standings.find(s=>scheduled?.groups.includes(s.id)&&s.id!==g.id)?.name??'Awaiting official pairing')}</span></div><p>${state.standings.filter(s => s.registered).length} group(s) registered</p><ul class="activity">${state.standings.filter(s => s.registered).map(s => `<li>${esc(s.name)} <span>Ready</span></li>`).join('')}</ul><a class="button" href="https://play.pokemonshowdown.com/" target="_blank" rel="noopener noreferrer">Open Pokémon Showdown</a>
-    <a class="button" href="/admin#arena-refereeing">Referee console</a>`)}
+  const names=id=>esc(state.standings.find(group=>group.id===id)?.name??'Group#'+id)
+  const pairings=state.matches.filter(match=>['awaiting-registration','scheduled'].includes(match.status))
+  const selected=pairings.find(match=>match.id===arenaMatchId)??pairings[0]
+  const completed=state.matches.filter(match=>match.status==='complete').toReversed()
+  const matchup=selected ? `<label>Official matchup<select id="arena-matchup">
+    ${pairings.map(match=>`<option value="${esc(match.id)}" ${selected.id===match.id?'selected':''}>Round ${match.round??'—'} · ${match.groups.map(names).join(' vs. ')}</option>`).join('')}
+    </select></label>
+    <div class="versus"><span>${names(selected.groups[0])}</span><abbr title="versus">VS</abbr><span>${names(selected.groups[1])}</span></div>
+    <p>${selected.status==='scheduled'?'Battle open. Use your registered team on Pokémon Showdown.':'Both groups must register their active Trainer lineups for this matchup.'}</p>
+    <div class="grid two">${selected.groups.map(id=>{
+      const ready=selected.ready.includes(id)
+      return `<section class="card"><h3>${names(id)}</h3><span class="tag">${ready?'Ready':'Awaiting registration'}</span>
+        <form data-arena-entry="${id}" data-match="${esc(selected.id)}" class="stack">
+          ${!ready?'<label>Pokémon Showdown username<input name="username" required maxlength="18"></label>':''}
+          ${groupPinInput()}
+          <div class="buttons">${ready?`<button name="action" value="arena-team">Download team TXT</button>
+          ${selected.status!=='scheduled'?'<button name="action" value="withdraw">Withdraw</button>':''}`:'<button name="action" value="register">Register lineup</button>'}</div>
+        </form></section>`
+    }).join('')}</div>` : empty('No official matchups yet. The referee publishes the round-robin schedule.')
+  return `<div class="grid two">${panel('Arena lobby',matchup+`<div class="buttons"><a class="button" href="https://play.pokemonshowdown.com/" target="_blank" rel="noopener noreferrer">Open Pokémon Showdown</a>
+    <a class="button" href="/admin#arena-refereeing">Referee console</a></div>`)}
     ${panel('Battle results', completed.length ? `<ul class="activity">${completed.map(match=>`<li>
-      <span>${match.groups.map(groupId=>esc(state.standings.find(row=>row.id===groupId)?.name)).join(' vs. ')}</span>
-      <strong>Winner · ${esc(state.standings.find(row=>row.id===match.winner)?.name)}</strong></li>`).join('')}</ul>` : empty('No official results yet.'))}</div>`
+      <span>${match.groups.map(names).join(' vs. ')}</span><strong>Winner · ${names(match.winner)}</strong></li>`).join('')}</ul>` : empty('No official results yet.'))}</div>`
 }
 
 function leaderboardTable() {
@@ -554,7 +571,7 @@ function admin() {
       <button>Declare winner</button></form></article>`).join('')}
     ${state.matches.filter(match=>match.status==='complete').toReversed().map(match=>`<p>${match.groups.map(groupName).join(' vs. ')} · Winner: <strong>${groupName(match.winner)}</strong></p>`).join('')}
   </section>`
-  const spawning=panel('Sighting operations',`<p>${state.spawnMetrics.published} published · ${state.spawnMetrics.expired} expired · ${state.spawnMetrics.caught} captures / ${state.spawnMetrics.attempts} attempts</p>
+  const spawning=panel('Sighting operations',`<p>${state.spawnMetrics.published} published · ${state.spawnMetrics.caught} captures / ${state.spawnMetrics.attempts} attempts</p>
     <p>${Object.entries(state.spawnMetrics.rarities).map(([rarity,count])=>esc(rarity)+' '+count).join(' · ')}</p>
     <form id="spawn-settings" class="stack"><label>Minimum seconds between sightings<input name="minSeconds" type="number" min="5" max="600" value="${state.spawnSettings.minSeconds}" required></label>
     <label>Maximum seconds between sightings<input name="maxSeconds" type="number" min="5" max="600" value="${state.spawnSettings.maxSeconds}" required></label><button>Save spawn settings</button></form>`)
@@ -570,10 +587,9 @@ function render() {
   const loggedIn = state.role === station
   const views = { trainer, exploration, pokemart: mart, intelligence, pokesocial: social, missions, arena, admin, leaderboard }
   const toolbar=`<div class="toolbar">${loggedIn && !['trainer','exploration'].includes(station) ? button(station === 'admin' ? 'Sign out' : 'Change group','logout') : ''}</div>`
-  app.innerHTML=loggedIn || station==='leaderboard' || sharedCounter ? hero()+toolbar+views[station]() :
+  app.innerHTML=loggedIn || station==='leaderboard' || sharedCounter || publicStation ? hero()+toolbar+views[station]() :
     `<div class="entry-screen"><div>${hero()}</div>${signIn()}</div>`
   if(station==='leaderboard') updateCountdown()
-  updateSightingTimers()
   if (app.querySelector('#course') && !courseError) {
     running = true
     const canvas=app.querySelector('#course')
@@ -654,6 +670,41 @@ app.addEventListener('submit', async event => {
       render()
     } catch (error) { flash(error.message, true) }
     finally { busy = false }
+    return
+  }
+  if (event.target.dataset.arenaEntry) {
+    if(busy) return
+    busy=true
+    try {
+      const action=event.submitter?.value||'register'
+      const matchId=event.target.dataset.match
+      const result=await api('group-action',{
+        group:'Group#'+event.target.dataset.arenaEntry,pin:data.pin,action,key:makeRequestKey(),
+        data:{username:data.username,matchId},
+      })
+      state=result.state
+      arenaMatchId=matchId
+      if(action==='arena-team') download('crown-arena-team.txt',result.team,'text/plain')
+      else flash(action==='register'?'Lineup registered for '+result.group+'.':'Registration withdrawn.')
+      render()
+    } catch(error) {flash(error.message,true)}
+    finally {busy=false}
+    return
+  }
+  if (event.target.dataset.socialAction) {
+    if(busy) return
+    busy=true
+    try {
+      const action=event.submitter?.value==='like'?'like':event.target.dataset.socialAction
+      const result=await api('group-action',{
+        group:data.group,pin:data.pin,action,key:makeRequestKey(),
+        data:{id:event.target.dataset.post,text:data.text,caption:data.caption},
+      })
+      state=result.state
+      flash('Updated as '+result.group+'.')
+      render()
+    } catch(error) { flash(error.message,true) }
+    finally { busy=false }
     return
   }
   if (event.target.id === 'group-confirmation') {
@@ -755,6 +806,7 @@ app.addEventListener('drop',event=>{
   updateTeamSlots(form)
 })
 app.addEventListener('change', event => {
+  if(event.target.id==='arena-matchup') {arenaMatchId=event.target.value;render();return}
   if(event.target.matches('#lineup input[name=ids]')) {
     if(event.target.form.querySelectorAll('input[name=ids]:checked').length>ARENA_TEAM_SIZE) {event.target.checked=false;flash('A saved lineup can have up to three Pokémon.',true)}
     updateTeamSlots(event.target.form)
@@ -887,7 +939,13 @@ async function refreshState() {
       receiveWorld(next)
       course?.update(next)
     } else if (next.version !== state?.version || next.role !== state?.role || station==='admin' && JSON.stringify(next.stationMonitoring)!==JSON.stringify(state?.stationMonitoring)) {
-      if(running && next.role!==station) {course?.stop();running=false}
+      if(token && next.role!==station) {
+        course?.stop()
+        running=false
+        token=null
+        sessionStorage.removeItem(sessionKey)
+        flash('Session ended. Enter your group credentials to continue.')
+      }
       state=next
       render()
     }
