@@ -371,8 +371,8 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
     const status=competition.status
     const phase=competition.phase
     const prepActions=['buy','accept','level','world-step']
-    if (prepActions.includes(action) && !preparationPhases.includes(phase)) fail('Preparation has closed for this phase.')
     if (actor.station!=='admin' && phase==='registration' && !['world-start','recommend'].includes(action)) fail('The organizer has not opened exploration.')
+    if (prepActions.includes(action) && !preparationPhases.includes(phase)) fail('Preparation has closed for this phase.')
     if (['pair','record-match','schedule-tournament','register','withdraw'].includes(action) && phase!=='tournament') fail('The official tournament is closed.')
     if(actor.station!=='admin'&&status!=='running'&&action!=='world-start') fail('The competition is '+status+'.')
     let changed = true

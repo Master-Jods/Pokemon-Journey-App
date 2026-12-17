@@ -338,7 +338,8 @@ function updateWorldAccount() {
   const element=document.getElementById('region-account')
   if(!element) return
   const {status,phase}=state.competition
-  element.textContent=`Group ${String(group().id).padStart(2,'0')} · ${group().coins} coins · ${phase}${status==='running'?'':` · Competition ${status}`}`
+  const label=phase==='registration' ? 'Waiting for host to start Exploration' : phase
+  element.textContent=`Group ${String(group().id).padStart(2,'0')} · ${group().coins} coins · ${label}${status==='running'?'':` · Competition ${status}`}`
   const intel=group().activity.find(entry=>entry.kind==='recommendation')
   const active=state.quests.filter(q=>group().missions[q.id]==='active')
   document.getElementById('region-objectives').innerHTML=active.map(q=>`<p>✦ ${esc(q.title)}${q.kind==='gifts'?` · ${group().collectedGifts.length}/5`:q.kind==='visit'?` · ${group().expeditionVisits?.length??0}/4`:''}</p>`).join('')+

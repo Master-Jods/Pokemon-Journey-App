@@ -401,8 +401,10 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
   for(const gift of gifts) placeProp(gift,'#c4264b','gift')
   placeProp(rescue,'#cc3247','cache')
   placeProp(supply,'#407c72','supply')
+  const explorationOpen=competition=>competition.status==='running' &&
+    ['exploration','preparation'].includes(competition.phase)
   function applyWorld(next) {
-    if(next.competition.status!=='running' && world.competition.status==='running'){
+    if(!explorationOpen(next.competition) && explorationOpen(world.competition)){
       keys.clear()
       buttons.clear()
       trace=''
@@ -517,7 +519,7 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
     onOverlay(overlay)
   }
   function throwBall() {
-    if(world.competition.status!=='running') return
+    if(!explorationOpen(world.competition)) return
     if (effect || localAction || overlay || !aiming) return
     const pokemon=currentTarget()
     if(!pokemon) {onNotice('Aim the reticle at a nearby wild Pokémon.');return}
@@ -526,14 +528,14 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
     effect={target:pokemon,ball:selected,start:clock,result:null,sent:false}
   }
   function interact() {
-    if(world.competition.status!=='running') return
+    if(!explorationOpen(world.competition)) return
     if(effect || localAction || overlay) return
     const nearby=interactable()
     if(!nearby) return
     if(nearby.zone) {onNotice(`${regionById[nearby.zone].name} · ${world.weather[nearby.zone]}`);return}
     localAction={kind:'interact',id:nearby.id,since:clock,sent:false}
   }
-  function setAim() { if(world.competition.status==='running' && !overlay && !effect && !localAction) { aiming=!aiming; if(aiming) pitch=.12 } }
+  function setAim() { if(explorationOpen(world.competition) && !overlay && !effect && !localAction) { aiming=!aiming; if(aiming) pitch=.12 } }
   function keydown(event) {
     if (/INPUT|TEXTAREA|SELECT/.test(event.target?.tagName) || event.altKey && event.code!=='AltLeft') return
     if(event.target?.matches('button') && event.code==='Space') return
@@ -757,7 +759,7 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
         timingClock=0;timingFrames=0
       }
     }
-    const competitionRunning=world.competition.status==='running'
+    const competitionRunning=explorationOpen(world.competition)
     if(competitionRunning && !overlay && trace.length<920) accumulator+=dt
     let mask=0
     if(!overlay && !effect && !localAction) {
@@ -798,11 +800,11 @@ export async function launchRegion(canvas, initial, { checkpoint, onFrame, onNot
     }
     root.rotation.y=viewYaw
     if(landingArmed) {
-      landing=Math.max(0,landing-dt*4.8)
+      landing=Math.max(0,landing-dt*(velocity>2?7.2:4.2))
       if(!landing) landingArmed=false
     }
-    const pose=effect ? (effect.presented!==undefined && effect.result?.kind==='caught'?'celebrate':clock-effect.start<.89?'throw':'recovery') :
-      localAction ? 'pickup' : !player.grounded ? (player.vy>3?'jump':'air') : landingArmed ? 'land' :
+    const pose=!competitionRunning ? 'idle' : effect ? (effect.presented!==undefined && effect.result?.kind==='caught'?'celebrate':clock-effect.start<.89?'throw':'recovery') :
+      localAction ? 'pickup' : !player.grounded ? (player.vy>2.45?'jump':'air') : landingArmed ? 'land' :
       aiming ? 'aim' : gait
     rig.update(dt,pose,player.speed)
     if(localAction && clock-localAction.since>.66 && !localAction.sent) {

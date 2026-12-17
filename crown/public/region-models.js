@@ -83,7 +83,7 @@ export function trainerRig(assets) {
     const inverseAxis=axis.clone().invert()
     const rest=destination.quaternion.clone()
     if(target.endsWith('UpperArm')) {
-      rest.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),target.startsWith('left')?1.02:-1.02))
+      rest.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),target.startsWith('left')?1.26:-1.26))
     }
     remap.set(boneKey(original),{destination,axis,inverseAxis,inverseRest,rest,target})
   }
@@ -139,7 +139,7 @@ export function trainerRig(assets) {
       const idle=clip.name==='Idle'
       const relaxedArm=idle&&joint.target.endsWith('UpperArm')
       const relaxedElbow=idle&&joint.target.endsWith('LowerArm')
-      if(relaxedArm) rest.multiply(new T.Quaternion().setFromEuler(new T.Euler(0,0,side*.32)))
+      if(relaxedArm) rest.multiply(new T.Quaternion().setFromEuler(new T.Euler(0,0,side*.08)))
       if(joint.target==='spine' && (state==='run'||state==='sprint')) {
         rest.multiply(new T.Quaternion().setFromEuler(new T.Euler(state==='sprint'?.16:.09,0,0)))
       }
@@ -148,11 +148,23 @@ export function trainerRig(assets) {
       for(let i=0;i<values.length;i+=4) {
         const delta=joint.inverseRest.clone().multiply(new T.Quaternion().fromArray(track.values,i))
         if(relaxedArm||relaxedElbow) delta.slerp(new T.Quaternion(),relaxedArm?.86:.8)
+        if (['walk','backward','run','sprint'].includes(state) && joint.target.endsWith('UpperArm')) delta.slerp(new T.Quaternion(),.38)
         rest.clone().multiply(joint.axis).multiply(delta).multiply(joint.inverseAxis).normalize().toArray(values,i)
       }
       return [new T.QuaternionKeyframeTrack(joint.destination.name+'.quaternion',track.times,values)]
     })
     if(!tracks.length) throw new Error('Trainer clip has no bound humanoid tracks: '+clip.name)
+    const bound=new Set(tracks.map(track=>track.name))
+    const times=[0,clip.duration]
+    // Partial clips need a pose for every retargeted bone during crossfades.
+    for(const {destination,rest} of remap.values()){
+      const name=destination.name+'.quaternion'
+      if(!bound.has(name)) tracks.push(new T.QuaternionKeyframeTrack(name,times,[...rest,...rest]))
+    }
+    const hips=humanoid.hips
+    if(hips && !bound.has(hips.name+'.position')){
+      tracks.push(new T.VectorKeyframeTrack(hips.name+'.position',times,[...hips.position,...hips.position]))
+    }
     return new T.AnimationClip(clip.name,clip.duration,tracks)
   }
   rig.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true}})
@@ -172,14 +184,31 @@ export function trainerRig(assets) {
     return new T.AnimationClip(name,duration,tracks)
   }
   animationLibrary.push(
-    skeletalPose('crown-jump',.27,{upperlegl:[[0,0,0],[-.42,0,0]],upperlegr:[[0,0,0],[.37,0,0]],lowerlegl:[[0,0,0],[.34,0,0]]}),
-    skeletalPose('crown-air',.5,{upperlegl:[[-.43,0,0],[-.46,0,0]],upperlegr:[[.32,0,0],[.29,0,0]],lowerlegr:[[.42,0,0],[.45,0,0]]}),
-    skeletalPose('crown-land',.25,{upperlegl:[[-.22,0,0],[-.42,0,0],[0,0,0]],upperlegr:[[-.22,0,0],[-.42,0,0],[0,0,0]]}),
+    skeletalPose('crown-jump',.19,{
+      torso:[[.14,0,0],[.08,0,0]], upperlegl:[[-.28,0,0],[-.52,0,0]],
+      upperlegr:[[.18,0,0],[-.25,0,0]], lowerlegl:[[.3,0,0],[.65,0,0]], lowerlegr:[[.35,0,0],[.56,0,0]],
+      upperarml:[[-.19,0,0],[-.37,0,0]], upperarmr:[[.15,0,0],[-.24,0,0]],
+      lowerarml:[[.32,0,0],[.52,0,0]], lowerarmr:[[.32,0,0],[.48,0,0]],
+    }),
+    skeletalPose('crown-air',.48,{
+      torso:[[.08,0,0],[.12,0,0],[.17,0,0]],
+      upperlegl:[[-.52,0,0],[-.43,0,0],[-.29,0,0]], upperlegr:[[-.25,0,0],[-.34,0,0],[-.27,0,0]],
+      lowerlegl:[[.65,0,0],[.59,0,0],[.26,0,0]], lowerlegr:[[.56,0,0],[.53,0,0],[.24,0,0]],
+      upperarml:[[-.37,0,0],[-.28,0,0],[-.15,0,0]], upperarmr:[[-.24,0,0],[-.21,0,0],[-.13,0,0]],
+      lowerarml:[[.52,0,0],[.49,0,0],[.35,0,0]], lowerarmr:[[.48,0,0],[.44,0,0],[.31,0,0]],
+    }),
+    skeletalPose('crown-land',.24,{
+      torso:[[.17,0,0],[.29,0,0],[0,0,0]],
+      upperlegl:[[-.29,0,0],[-.52,0,0],[0,0,0]], upperlegr:[[-.27,0,0],[-.5,0,0],[0,0,0]],
+      lowerlegl:[[.26,0,0],[.82,0,0],[0,0,0]], lowerlegr:[[.24,0,0],[.8,0,0],[0,0,0]],
+      upperarml:[[-.15,0,0],[-.31,0,0],[0,0,0]], upperarmr:[[-.13,0,0],[-.22,0,0],[0,0,0]],
+      lowerarml:[[.35,0,0],[.45,0,0],[0,0,0]], lowerarmr:[[.31,0,0],[.43,0,0],[0,0,0]],
+    }),
     skeletalPose('crown-throw',.85,{upperarmr:[[0,0,0],[-1.1,-.4,.45],[-1.55,.16,-.22],[0,0,0]],
       lowerarmr:[[0,0,0],[.96,0,0],[.15,0,0],[0,0,0]],torso:[[0,0,0],[0,-.22,0],[.16,.22,0],[0,0,0]]}),
     skeletalPose('crown-celebrate',.86,{upperarmr:[[0,0,0],[-1.15,0,.4],[0,0,0]],upperarml:[[0,0,0],[-.9,0,-.35],[0,0,0]]}),
   )
-  const oneshots=new Set(['jump','land','throw','pickup','celebrate'])
+  const oneshots=new Set(['jump','air','land','throw','pickup','celebrate'])
   const mixer=new T.AnimationMixer(rig)
   const actions={}
   for(const [state,clipName] of Object.entries(clips)) {
@@ -215,7 +244,7 @@ export function trainerRig(assets) {
           ? current.time/current.getClip().duration : 0
         next.reset().setEffectiveWeight(1).play()
         next.time=stridePhase*next.getClip().duration
-        fade=state==='idle'?.32:state==='aim'?.28:state==='throw'?.15:state==='land'?.18:.23
+        fade=state==='idle'?.32:state==='aim'?.28:state==='throw'?.15:['jump','air','land'].includes(state)?.09:.23
         if(state==='backward') next.time=next.getClip().duration-.001
         if(current) next.crossFadeFrom(current,fade,false)
         previous=current
